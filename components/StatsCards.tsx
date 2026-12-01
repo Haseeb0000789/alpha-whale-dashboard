@@ -10,8 +10,6 @@ import {
   ArrowUpRight,
   ArrowDownRight,
 } from "lucide-react";
-import { ResponsiveContainer, AreaChart, Area, Tooltip } from "recharts";
-
 interface StatsCardsProps {
   stats: SignalStats | null;
   signalsTodayCount: number;
@@ -33,16 +31,6 @@ export default function StatsCards({
   const avgGain = stats?.avg_max_gain_pct ?? 0;
   const avgDd = stats?.avg_max_drawdown_pct ?? 0;
   const finalizedCount = stats?.finalized ?? 0;
-
-  const sparklineData = [
-    { day: "D-6", wr: Math.max(10, winRate - 4.2) },
-    { day: "D-5", wr: Math.max(10, winRate - 1.8) },
-    { day: "D-4", wr: Math.max(10, winRate - 3.1) },
-    { day: "D-3", wr: Math.min(95, winRate + 2.4) },
-    { day: "D-2", wr: Math.max(10, winRate - 0.9) },
-    { day: "D-1", wr: Math.min(98, winRate + 1.2) },
-    { day: "Now", wr: winRate > 0 ? winRate : 36.6 },
-  ];
 
   if (isLoading && !stats) {
     return (
@@ -105,36 +93,6 @@ export default function StatsCards({
                 TP1: {tp1Rate.toFixed(1)}%
               </span>
             </div>
-          </div>
-          <div className="h-10 w-24">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={sparklineData}>
-                <defs>
-                  <linearGradient id="winRateGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#10b981" stopOpacity={0.45} />
-                    <stop offset="95%" stopColor="#10b981" stopOpacity={0.0} />
-                  </linearGradient>
-                </defs>
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: "#0f172a",
-                    borderColor: "rgba(255,255,255,0.1)",
-                    borderRadius: "8px",
-                    fontSize: "10px",
-                    padding: "2px 6px",
-                  }}
-                  itemStyle={{ color: "#34d399" }}
-                  labelStyle={{ display: "none" }}
-                />
-                <Area
-                  type="monotone"
-                  dataKey="wr"
-                  stroke="#10b981"
-                  strokeWidth={2}
-                  fill="url(#winRateGrad)"
-                />
-              </AreaChart>
-            </ResponsiveContainer>
           </div>
         </div>
         <div className="mt-2.5 flex items-center justify-between border-t border-white/[0.06] pt-2 text-[11px]">

@@ -26,10 +26,15 @@ function isBinanceExchange(exchange?: string | null): boolean {
 }
 
 function LiveWallsContent() {
-  const { walls, settings, isInitialLoading, accessKey, triggerRefresh } =
-    useDashboardSocket();
+  const {
+    walls,
+    settings,
+    isInitialLoading,
+    triggerRefresh,
+    getAuthHeaders,
+  } = useDashboardSocket();
   const [searchSymbol, setSearchSymbol] = useState<string>("");
-  const [exchangeFilter] = useState<"BINANCE">("BINANCE");
+  const exchangeFilter = "BINANCE";
 
   const syncedMinScore = settings?.min_score ?? 68;
   const syncedMinWallUsd = settings?.min_wall_usd ?? 5000;
@@ -214,7 +219,7 @@ function LiveWallsContent() {
       const apiBase = resolveApiBase();
       fetch(`${apiBase}/api/depth/${encodeURIComponent(focusedSym)}`, {
         cache: "no-store",
-        headers: accessKey ? { "X-Access-Key": accessKey } : undefined,
+        headers: getAuthHeaders(),
       })
         .then((r) => (r.ok ? r.json() : null))
         .then((data) => {
@@ -240,7 +245,7 @@ function LiveWallsContent() {
       active = false;
       clearInterval(timer);
     };
-  }, [focusedSym, showDepthDrawer, accessKey]);
+  }, [focusedSym, showDepthDrawer, getAuthHeaders]);
 
   const handleSelectWallSymbol = (sym: string) => {
     setSelectedWallSymbol(sym);

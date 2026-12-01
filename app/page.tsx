@@ -42,7 +42,7 @@ export default function DashboardOverviewPage() {
     for (const s of spotSignals)
       if (s.symbol) uniqueSyms.add(s.symbol.trim().toUpperCase());
     if (uniqueSyms.size > 0) return uniqueSyms.size;
-    return stats?.by_structure?.reduce((acc, item) => acc + item.count, 0) ?? 24;
+    return stats?.by_structure?.reduce((acc, item) => acc + item.count, 0) ?? 0;
   }, [walls, signals, spotSignals, stats]);
 
   return (

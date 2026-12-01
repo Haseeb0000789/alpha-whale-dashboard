@@ -8,9 +8,11 @@ import {
   Signal,
   SignalOutcomeStatus,
   TimeframeFilter,
+  PATTERN_FILTER_OPTIONS,
   formatCryptoPrice,
   formatPatternName,
   formatRelativeTime,
+  formatSafeRelativeTime,
   getSyncedNowMs,
   parseUtcTimestampMs,
 } from "@/types/types";
@@ -47,18 +49,6 @@ export interface SignalCardProps {
 }
 
 const TIMEFRAMES: TimeframeFilter[] = ["ALL", "15m", "1h", "4h", "1d"];
-
-const PATTERN_OPTIONS = [
-  { value: "ALL", label: "All Patterns" },
-  { value: "double_bottom", label: "Double Bottom" },
-  { value: "cup_and_handle", label: "Cup & Handle" },
-  { value: "inverse_head_shoulders", label: "Inverse H&S" },
-  { value: "ascending_triangle", label: "Ascending Triangle" },
-  { value: "bullish_pennant", label: "Bullish Pennant" },
-  { value: "bullish_flag", label: "Bullish Flag" },
-  { value: "horizontal_resistance", label: "Horizontal Resistance" },
-  { value: "descending_trendline", label: "Descending Trendline" },
-];
 
 type SortField = "confidence" | "detected_at";
 
@@ -114,11 +104,6 @@ export function exportToCSV(data: Signal[]) {
   link.click();
   document.body.removeChild(link);
   URL.revokeObjectURL(url);
-}
-
-function formatSafeRelativeTime(isoDate: string | undefined, nowMs: number): string {
-  if (!isoDate || nowMs <= 0) return "Live now";
-  return formatRelativeTime(isoDate, nowMs);
 }
 
 function ScoreBadge({ score }: { score: number }) {
@@ -191,24 +176,11 @@ export function SignalCard({ sig, nowMs, isSpotCard = false, onClick }: SignalCa
     Number(sig.level_price) ||
     0;
   const entryVal = rawEntry > 0 ? rawEntry : undefined;
-  const stopLossVal =
-    Number(sig.stop_loss) > 0
-      ? Number(sig.stop_loss)
-      : entryVal
-      ? entryVal * 0.985
-      : undefined;
-  const tp1Val =
-    Number(sig.tp1_price) > 0
-      ? Number(sig.tp1_price)
-      : entryVal
-      ? entryVal * 1.0185
-      : undefined;
-  const tp2Val =
-    Number(sig.tp2_price) > 0
-      ? Number(sig.tp2_price)
-      : entryVal
-      ? entryVal * 1.036
-      : undefined;
+  // No synthetic SL/TP math here — a missing or zero value from the
+  // backend stays undefined and renders as formatCryptoPrice's "—".
+  const stopLossVal = Number(sig.stop_loss) > 0 ? Number(sig.stop_loss) : undefined;
+  const tp1Val = Number(sig.tp1_price) > 0 ? Number(sig.tp1_price) : undefined;
+  const tp2Val = Number(sig.tp2_price) > 0 ? Number(sig.tp2_price) : undefined;
 
   const effectiveNowMs = Math.max(nowMs, getSyncedNowMs());
   const sigTimeMs = parseUtcTimestampMs(sig.detected_at);
@@ -225,7 +197,7 @@ export function SignalCard({ sig, nowMs, isSpotCard = false, onClick }: SignalCa
   const tp1Pct =
     entryVal && tp1Val
       ? (((tp1Val - entryVal) / entryVal) * 100).toFixed(1)
-      : "1.8";
+      : null;
 
   const pillClass =
     "rounded border border-white/10 bg-white/5 px-1.5 py-0.5 font-mono text-[10px] font-medium text-slate-300";
@@ -262,7 +234,7 @@ export function SignalCard({ sig, nowMs, isSpotCard = false, onClick }: SignalCa
           </div>
 
           <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500">
-            <span>{formatSafeRelativeTime(sig.detected_at, nowMs)}</span>
+            <span>{formatSafeRelativeTime(sig.detected_at, nowMs, "Live now")}</span>
             <span>•</span>
             <OutcomePill sig={sig} />
           </div>
@@ -332,7 +304,7 @@ export function SignalCard({ sig, nowMs, isSpotCard = false, onClick }: SignalCa
 
         <div className="min-w-0 rounded border border-white/[0.08] bg-white/[0.02] px-2 py-1.5">
           <span className="block truncate text-[10px] font-medium text-slate-500">
-            TP1 (+{tp1Pct}%)
+            TP1 {tp1Pct !== null ? `(+${tp1Pct}%)` : "(N/A)"}
           </span>
           <span
             className="mt-0.5 block truncate font-mono text-xs font-bold text-emerald-400"
@@ -384,8 +356,8 @@ export default function SignalTable({
       const comparison =
         sortField === "confidence"
           ? a.confidence - b.confidence
-          : (a.detected_at ? new Date(a.detected_at).getTime() : 0) -
-            (b.detected_at ? new Date(b.detected_at).getTime() : 0);
+          : (parseUtcTimestampMs(a.detected_at) || 0) -
+            (parseUtcTimestampMs(b.detected_at) || 0);
       return sortAsc ? comparison : -comparison;
     });
   }, [signals, selectedPattern, minScore, sortField, sortAsc]);
@@ -476,7 +448,7 @@ export default function SignalTable({
               onChange={(e) => setSelectedPattern(e.target.value)}
               className="rounded-md border border-white/10 bg-[#0B0E11] px-2 py-1 text-xs font-medium text-slate-200 focus:outline-none"
             >
-              {PATTERN_OPTIONS.map((opt) => (
+              {PATTERN_FILTER_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
                   {opt.label}
                 </option>

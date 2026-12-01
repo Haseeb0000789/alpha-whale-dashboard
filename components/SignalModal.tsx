@@ -12,7 +12,7 @@ import {
   formatPatternName,
   formatRelativeTime,
 } from "@/types/types";
-import { resolveApiBase } from "@/context/DashboardSocketContext";
+import { resolveApiBase, useDashboardSocket } from "@/context/DashboardSocketContext";
 import TradingChart from "./TradingChart";
 import DepthChart from "./DepthChart";
 import {
@@ -47,6 +47,7 @@ export default function SignalModal({
   onBlacklist,
   isBlacklisting = false,
 }: SignalModalProps) {
+  const { getAuthHeaders } = useDashboardSocket();
   const [fetchedMarket, setFetchedMarket] = useState<{
     symbol: string;
     ohlc?: OHLCCandle[];
@@ -76,6 +77,7 @@ export default function SignalModal({
 
     fetch(`${apiBase}/api/coin/${encodeURIComponent(activeSym)}`, {
       cache: "no-store",
+      headers: getAuthHeaders(),
     })
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
@@ -101,38 +103,65 @@ export default function SignalModal({
     return () => {
       active = false;
     };
-  }, [activeSym]);
+  }, [activeSym, getAuthHeaders]);
 
   const tradeMetrics = useMemo(() => {
     if (!signal) return null;
     const entryRef = signal.entry_high || signal.breakout_price || signal.entry_low || 0;
-    const entryLow = signal.entry_low || entryRef;
-    const sl = signal.stop_loss || entryRef * 0.975;
-    const tp1 = signal.tp1_price || entryRef * 1.035;
-    const tp2 = signal.tp2_price || entryRef * 1.06;
+    const entryHigh = entryRef > 0 ? entryRef : undefined;
+    const entryLow = signal.entry_low || entryHigh;
+    const sl = signal.stop_loss > 0 ? signal.stop_loss : undefined;
+    const tp1 = signal.tp1_price > 0 ? signal.tp1_price : undefined;
+    const tp2 = signal.tp2_price > 0 ? signal.tp2_price : undefined;
 
-    const riskPerUnit = Math.max(entryRef - sl, entryRef * 0.005);
-    const rewardTp1 = Math.max(0, tp1 - entryRef);
-    const rewardTp2 = Math.max(0, tp2 - entryRef);
+    const riskPerUnit =
+      entryHigh !== undefined && sl !== undefined
+        ? Math.max(entryHigh - sl, entryHigh * 0.005)
+        : undefined;
+    const rewardTp1 =
+      entryHigh !== undefined && tp1 !== undefined
+        ? Math.max(0, tp1 - entryHigh)
+        : undefined;
+    const rewardTp2 =
+      entryHigh !== undefined && tp2 !== undefined
+        ? Math.max(0, tp2 - entryHigh)
+        : undefined;
 
-    const rrTp1 = riskPerUnit > 0 ? rewardTp1 / riskPerUnit : 1.5;
-    const rrTp2 = riskPerUnit > 0 ? rewardTp2 / riskPerUnit : 2.5;
+    const rrTp1 =
+      riskPerUnit !== undefined && riskPerUnit > 0 && rewardTp1 !== undefined
+        ? (rewardTp1 / riskPerUnit).toFixed(2)
+        : null;
+    const rrTp2 =
+      riskPerUnit !== undefined && riskPerUnit > 0 && rewardTp2 !== undefined
+        ? (rewardTp2 / riskPerUnit).toFixed(2)
+        : null;
 
-    const riskPct = entryRef > 0 ? ((entryRef - sl) / entryRef) * 100 : 2.5;
-    const tp1Pct = entryRef > 0 ? ((tp1 - entryRef) / entryRef) * 100 : 3.8;
-    const tp2Pct = entryRef > 0 ? ((tp2 - entryRef) / entryRef) * 100 : 6.2;
+    const riskPct =
+      entryHigh !== undefined && sl !== undefined
+        ? (((entryHigh - sl) / entryHigh) * 100).toFixed(2)
+        : null;
+    const tp1Pct =
+      entryHigh !== undefined && tp1 !== undefined
+        ? (((tp1 - entryHigh) / entryHigh) * 100).toFixed(2)
+        : null;
+    const tp2Pct =
+      entryHigh !== undefined && tp2 !== undefined
+        ? (((tp2 - entryHigh) / entryHigh) * 100).toFixed(2)
+        : null;
 
+    // No fabricated numbers here: any value the backend hasn't provided
+    // stays null/undefined and renders as "N/A" / formatCryptoPrice's "—".
     return {
       entryLow,
-      entryHigh: entryRef,
+      entryHigh,
       sl,
       tp1,
       tp2,
-      rrTp1: rrTp1.toFixed(2),
-      rrTp2: rrTp2.toFixed(2),
-      riskPct: Math.max(0.1, riskPct).toFixed(2),
-      tp1Pct: Math.max(0.1, tp1Pct).toFixed(2),
-      tp2Pct: Math.max(0.1, tp2Pct).toFixed(2),
+      rrTp1,
+      rrTp2,
+      riskPct,
+      tp1Pct,
+      tp2Pct,
     };
   }, [signal]);
 
@@ -309,10 +338,10 @@ export default function SignalModal({
               <TradingChart
                 symbol={signal.symbol}
                 timeframe={signal.timeframe}
-                entryPrice={tradeMetrics.entryHigh}
-                stopLoss={tradeMetrics.sl}
-                tp1Price={tradeMetrics.tp1}
-                tp2Price={tradeMetrics.tp2}
+                entryPrice={tradeMetrics.entryHigh ?? 0}
+                stopLoss={tradeMetrics.sl ?? 0}
+                tp1Price={tradeMetrics.tp1 ?? 0}
+                tp2Price={tradeMetrics.tp2 ?? 0}
                 candles={liveCandles}
                 height={250}
               />
@@ -329,7 +358,8 @@ export default function SignalModal({
                   <div className="flex items-center gap-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-300">
                     <Scale className="h-3.5 w-3.5 text-emerald-400" />
                     <span>
-                      R:R 1 : {tradeMetrics.rrTp1} (TP1) • 1 : {tradeMetrics.rrTp2} (TP2)
+                      R:R 1 : {tradeMetrics.rrTp1 ?? "N/A"} (TP1) • 1 :{" "}
+                      {tradeMetrics.rrTp2 ?? "N/A"} (TP2)
                     </span>
                   </div>
                 </div>
@@ -354,7 +384,9 @@ export default function SignalModal({
                         Stop Loss
                       </span>
                       <span className="rounded bg-rose-500/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-rose-300">
-                        -{tradeMetrics.riskPct}%
+                        {tradeMetrics.riskPct !== null
+                          ? `-${tradeMetrics.riskPct}%`
+                          : "N/A"}
                       </span>
                     </div>
                     <p className="mt-1 font-mono text-sm font-bold text-rose-400">
@@ -368,10 +400,12 @@ export default function SignalModal({
                   <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/[0.07] p-3">
                     <div className="flex items-center justify-between">
                       <span className="text-[11px] font-medium text-emerald-300">
-                        Take Profit 1 ({tradeMetrics.rrTp1}R)
+                        Take Profit 1 ({tradeMetrics.rrTp1 ?? "N/A"}R)
                       </span>
                       <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-emerald-300">
-                        +{tradeMetrics.tp1Pct}%
+                        {tradeMetrics.tp1Pct !== null
+                          ? `+${tradeMetrics.tp1Pct}%`
+                          : "N/A"}
                       </span>
                     </div>
                     <p className="mt-1 font-mono text-sm font-bold text-emerald-400">
@@ -385,10 +419,12 @@ export default function SignalModal({
                   <div className="rounded-xl border border-purple-500/25 bg-purple-500/[0.07] p-3">
                     <div className="flex items-center justify-between">
                       <span className="text-[11px] font-medium text-purple-300">
-                        Take Profit 2 ({tradeMetrics.rrTp2}R)
+                        Take Profit 2 ({tradeMetrics.rrTp2 ?? "N/A"}R)
                       </span>
                       <span className="rounded bg-purple-500/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-purple-300">
-                        +{tradeMetrics.tp2Pct}%
+                        {tradeMetrics.tp2Pct !== null
+                          ? `+${tradeMetrics.tp2Pct}%`
+                          : "N/A"}
                       </span>
                     </div>
                     <p className="mt-1 font-mono text-sm font-bold text-purple-400">
@@ -404,7 +440,7 @@ export default function SignalModal({
               {/* 4. ORDER BOOK DEPTH CHART */}
               <DepthChart
                 symbol={signal.symbol}
-                midPrice={tradeMetrics.entryHigh}
+                midPrice={tradeMetrics.entryHigh ?? 0}
                 wallPrice={signal.wall_price}
                 wallUsd={signal.wall_usd}
                 depthData={liveDepth}

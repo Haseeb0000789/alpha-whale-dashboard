@@ -18,6 +18,7 @@ import {
   CoinDetailData,
   formatCryptoPrice,
   formatPatternName,
+  formatSafeRelativeTime,
 } from "@/types/types";
 import TradingChart from "@/components/TradingChart";
 import DepthChart from "@/components/DepthChart";
@@ -34,23 +35,6 @@ import {
   Activity,
   Sparkles,
 } from "lucide-react";
-
-function formatSafeRelativeTime(
-  isoDate: string | undefined,
-  nowMs: number
-): string {
-  if (!isoDate || nowMs <= 0) return "Just now";
-  const dateMs = new Date(isoDate).getTime();
-  if (isNaN(dateMs)) return "Just now";
-  const diffSeconds = Math.max(0, Math.floor((nowMs - dateMs) / 1000));
-
-  if (diffSeconds < 60) return `${diffSeconds}s ago`;
-  const diffMinutes = Math.floor(diffSeconds / 60);
-  if (diffMinutes < 60) return `${diffMinutes}m ago`;
-  const diffHours = Math.floor(diffMinutes / 60);
-  if (diffHours < 24) return `${diffHours}h ${diffMinutes % 60}m ago`;
-  return `${Math.floor(diffHours / 24)}d ago`;
-}
 
 function CoinDetailSkeleton() {
   return (
@@ -75,7 +59,7 @@ function CoinDetailContent() {
     signals: wsAlphaSignals,
     spotSignals: wsSpotSignals,
     walls: wsWalls,
-    accessKey,
+    getAuthHeaders,
   } = useDashboardSocket();
   const wsSignals = useMemo(
     () => [...wsAlphaSignals, ...(wsSpotSignals || [])],
@@ -187,7 +171,7 @@ function CoinDetailContent() {
     fetch(`${apiBase}/api/coin/${encodeURIComponent(symbol)}`, {
       cache: "no-store",
       signal: controller.signal,
-      headers: accessKey ? { "X-Access-Key": accessKey } : undefined,
+      headers: getAuthHeaders(),
     })
       .then((res) => (res.ok ? res.json() : null))
       .then((data: CoinDetailData | null) => {
@@ -207,7 +191,7 @@ function CoinDetailContent() {
       clearTimeout(timeoutId);
       controller.abort();
     };
-  }, [symbol, accessKey]);
+  }, [symbol, getAuthHeaders]);
 
   // Merge API data (when ready) over Instant WebSocket Data
   const coinData: CoinDetailData | null = useMemo(() => {
