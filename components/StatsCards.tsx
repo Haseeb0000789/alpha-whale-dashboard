@@ -227,7 +227,7 @@ export default function StatsCards({
         footerLabel="Avg risk-to-reward"
         footerValue={
           <span className="text-violet-300">
-            1 : {Math.abs(avgDd) > 0 ? (avgGain / Math.abs(avgDd)).toFixed(2) : "1.83"}
+            1 : {Math.abs(avgDd) > 0 ? (avgGain / Math.abs(avgDd)).toFixed(2) : "—"}
           </span>
         }
       >

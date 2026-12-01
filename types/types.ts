@@ -148,18 +148,22 @@ export interface CoinWallHistoryItem {
   price: number;
   usd_value: number;
   status: "HELD" | "PULLED" | "BROKEN" | "ACTIVE";
-  respect_rate: number;
+  /** null when the backend has no respect-rate history for this wall */
+  respect_rate: number | null;
   detected_at: string;
 }
 
 export interface CoinDetailData {
   symbol: string;
   current_price: number;
-  change_24h_pct: number;
-  win_rate_pct: number;
+  /** null when no real 24h price change is known */
+  change_24h_pct: number | null;
+  /** null when the coin has no finalized signal outcomes yet */
+  win_rate_pct: number | null;
   total_signals: number;
   active_walls_count: number;
-  respect_rate_pct: number;
+  /** null when no wall respect-rate data exists */
+  respect_rate_pct: number | null;
   bid_ask_ratio?: number | null;
   signals: Signal[];
   wall_history: CoinWallHistoryItem[];
@@ -170,7 +174,8 @@ export interface CoinDetailData {
 // Upgrade 4: Cumulative PnL Equity Curve point
 export interface EquityCurvePoint {
   dateLabel: string;
-  winRate: number;
+  /** null on days with no decisive (TP/SL) outcomes */
+  winRate: number | null;
   dailyGainPct: number;
   cumulativePnlPct: number;
   signalsCount: number;

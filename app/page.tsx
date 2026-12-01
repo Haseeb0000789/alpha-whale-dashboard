@@ -24,14 +24,15 @@ export default function DashboardOverviewPage() {
   }, [signals.length]);
 
   const signalsTodayCount = useMemo(() => {
-    if (!startOfDay) return stats?.total_signals ?? 0;
+    // Only count signals actually detected today (never the 7-day total)
+    if (!startOfDay) return 0;
     const startMs = startOfDay.getTime();
     const liveCount = signals.filter((s) => {
       const ts = parseUtcTimestampMs(s.detected_at);
       return !isNaN(ts) && ts >= startMs;
     }).length;
-    return liveCount > 0 ? liveCount : (stats?.total_signals ?? 0);
-  }, [signals, startOfDay, stats]);
+    return liveCount;
+  }, [signals, startOfDay]);
 
   const activeCoinsCount = useMemo(() => {
     const uniqueSyms = new Set<string>();
@@ -41,9 +42,9 @@ export default function DashboardOverviewPage() {
       if (s.symbol) uniqueSyms.add(s.symbol.trim().toUpperCase());
     for (const s of spotSignals)
       if (s.symbol) uniqueSyms.add(s.symbol.trim().toUpperCase());
-    if (uniqueSyms.size > 0) return uniqueSyms.size;
-    return stats?.by_structure?.reduce((acc, item) => acc + item.count, 0) ?? 0;
-  }, [walls, signals, spotSignals, stats]);
+    // Distinct symbols seen live (pattern signal counts are not asset counts)
+    return uniqueSyms.size;
+  }, [walls, signals, spotSignals]);
 
   return (
     <main className="mx-auto max-w-[1600px] space-y-3 px-4 pb-28 pt-4 sm:px-6 md:pb-24">

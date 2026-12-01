@@ -101,12 +101,17 @@ function CoinDetailContent() {
       latestSig?.breakout_price ||
       latestSig?.entry_high ||
       primaryWall?.price ||
-      0.1;
+      0;
 
+    // No invented respect rate: unknown stays null and renders as "—".
     const rawRespect =
-      primaryWall?.respect_rate ?? latestSig?.wall_respect_rate ?? 0.75;
+      primaryWall?.respect_rate ?? latestSig?.wall_respect_rate ?? null;
     const respectPct =
-      rawRespect <= 1 ? Math.round(rawRespect * 100) : Math.round(rawRespect);
+      rawRespect === null || rawRespect === undefined
+        ? null
+        : rawRespect <= 1
+        ? Math.round(rawRespect * 100)
+        : Math.round(rawRespect);
 
     const finalizedSignals = coinSignals.filter(
       (s) =>
@@ -128,7 +133,7 @@ function CoinDetailContent() {
               100
             ).toFixed(1)
           )
-        : respectPct;
+        : null; // no finalized outcomes yet → no win rate (was: respect rate)
 
     const flatWalls = coinWalls.flatMap((w, idx) => {
       if (w.exchange_walls && w.exchange_walls.length > 0) {
@@ -158,7 +163,9 @@ function CoinDetailContent() {
     return {
       symbol,
       current_price: Number(realPrice),
-      change_24h_pct: Number(latestSig?.extension_pct ?? 0),
+      // The socket has no 24h change; extension_pct is distance from the
+      // breakout level, not a 24h move, so leave it unknown until the API answers.
+      change_24h_pct: null,
       win_rate_pct: computedWinRate,
       total_signals: coinSignals.length,
       active_walls_count: flatWalls.length,
@@ -270,16 +277,19 @@ function CoinDetailContent() {
                   ${formatCryptoPrice(coinData.current_price)}
                 </span>
 
-                <span
-                  className={`rounded-md px-1.5 py-0.5 font-mono text-xs font-medium ${
-                    coinData.change_24h_pct >= 0
-                      ? "bg-emerald-400/10 text-emerald-400"
-                      : "bg-rose-400/10 text-rose-400"
-                  }`}
-                >
-                  {coinData.change_24h_pct >= 0 ? "+" : ""}
-                  {coinData.change_24h_pct.toFixed(2)}% (24H)
-                </span>
+                {coinData.change_24h_pct !== null &&
+                  coinData.change_24h_pct !== undefined && (
+                    <span
+                      className={`rounded-md px-1.5 py-0.5 font-mono text-xs font-medium ${
+                        coinData.change_24h_pct >= 0
+                          ? "bg-emerald-400/10 text-emerald-400"
+                          : "bg-rose-400/10 text-rose-400"
+                      }`}
+                    >
+                      {coinData.change_24h_pct >= 0 ? "+" : ""}
+                      {coinData.change_24h_pct.toFixed(2)}% (24H)
+                    </span>
+                  )}
               </div>
               <p className="mt-1 text-[11px] text-ink-muted">
                 {primarySignal
@@ -300,7 +310,9 @@ function CoinDetailContent() {
                 </span>
                 <div className="mt-0.5 flex items-baseline gap-1.5">
                   <span className="font-mono text-lg font-semibold text-emerald-400">
-                    {coinData.win_rate_pct.toFixed(1)}%
+                    {coinData.win_rate_pct !== null && coinData.win_rate_pct !== undefined
+                      ? `${coinData.win_rate_pct.toFixed(1)}%`
+                      : "—"}
                   </span>
                   <span className="text-[10px] text-ink-subtle">
                     TP1 (+1.5R)
@@ -341,7 +353,9 @@ function CoinDetailContent() {
                     {coinData.active_walls_count}
                   </span>
                   <span className="rounded bg-emerald-400/10 px-1.5 py-0.5 font-mono text-[10px] font-medium text-emerald-400">
-                    {coinData.respect_rate_pct}% Held
+                    {coinData.respect_rate_pct !== null && coinData.respect_rate_pct !== undefined
+                      ? `${coinData.respect_rate_pct}% Held`
+                      : "Respect —"}
                   </span>
                 </div>
               </div>
@@ -358,18 +372,14 @@ function CoinDetailContent() {
             <TradingChart
               symbol={symbol}
               timeframe={primarySignal?.timeframe || "1h"}
+              // Only real signal levels are drawn. A missing level is 0, which
+              // TradingChart skips (no price line) and shows as "—".
               entryPrice={
-                primarySignal?.entry_high || coinData.current_price
+                primarySignal?.entry_high || primarySignal?.breakout_price || 0
               }
-              stopLoss={
-                primarySignal?.stop_loss || coinData.current_price * 0.968
-              }
-              tp1Price={
-                primarySignal?.tp1_price || coinData.current_price * 1.045
-              }
-              tp2Price={
-                primarySignal?.tp2_price || coinData.current_price * 1.08
-              }
+              stopLoss={primarySignal?.stop_loss || 0}
+              tp1Price={primarySignal?.tp1_price || 0}
+              tp2Price={primarySignal?.tp2_price || 0}
               candles={coinData.ohlc}
               height={330}
             />
@@ -594,14 +604,16 @@ function CoinDetailContent() {
                         <div className="flex justify-between text-[11px]">
                           <span className="text-ink-muted">Respect Rate</span>
                           <span className="font-mono font-medium text-emerald-400">
-                            {w.respect_rate}%
+                            {w.respect_rate !== null && w.respect_rate !== undefined
+                              ? `${w.respect_rate}%`
+                              : "—"}
                           </span>
                         </div>
                         <div className="h-1 w-full overflow-hidden rounded-full bg-panel-3">
                           <div
                             className="h-full rounded-full bg-emerald-400"
                             style={{
-                              width: `${Math.min(100, w.respect_rate)}%`,
+                              width: `${Math.min(100, w.respect_rate ?? 0)}%`,
                             }}
                           />
                         </div>

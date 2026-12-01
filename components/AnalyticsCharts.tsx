@@ -169,16 +169,9 @@ export default function AnalyticsCharts({
   }, [signals.length]);
 
   const chartData: EquityCurvePoint[] = useMemo(() => {
-    const baseWinRate =
-      stats?.win_rate_pct !== undefined && stats.win_rate_pct > 0
-        ? stats.win_rate_pct
-        : 50.0;
-
-    const avgGain = stats?.avg_max_gain_pct ?? 2.8;
-    const avgDd = Math.abs(stats?.avg_max_drawdown_pct ?? 1.6);
-    const wrDec = baseWinRate / 100;
-    const slDec = (stats?.sl_rate_pct ?? 35.0) / 100;
-    const baselineDailyEdge = Number((wrDec * avgGain - slDec * avgDd).toFixed(2));
+    // Per-signal fallbacks only use real aggregate stats; no invented defaults.
+    const avgGain = stats?.avg_max_gain_pct ?? 0;
+    const avgDd = Math.abs(stats?.avg_max_drawdown_pct ?? 0);
 
     // Group real signals into 7 calendar-day buckets
     const refNow = mountedDate ?? new Date(0);
@@ -246,7 +239,6 @@ export default function AnalyticsCharts({
 
     const points: EquityCurvePoint[] = [];
     let runningCumulativePnl = 0;
-    let carryWinRate = baseWinRate;
 
     for (let i = 6; i >= 0; i--) {
       const d = new Date(refNow);
@@ -262,25 +254,21 @@ export default function AnalyticsCharts({
       }
 
       const b = buckets.get(localDayKey(d));
-      let dayWinRate = carryWinRate;
+      // Days without decisive outcomes have no win rate (gap in the line),
+      // instead of carrying forward or spreading 7-day aggregates per day.
+      let dayWinRate: number | null = null;
       let dailyGain = 0;
-      let sigCount = b?.total ?? 0;
+      const sigCount = b?.total ?? 0;
 
       if (b && b.finalized > 0) {
         const decisive = b.wins + b.losses;
         if (decisive > 0) {
           dayWinRate = Number(((b.wins / decisive) * 100).toFixed(1));
-          carryWinRate = dayWinRate;
         }
         // Normalize daily portfolio impact assuming 20% allocation per setup (capped to realistic daily turnover)
         const avgSetupPnl = b.netPnlSum / b.finalized;
         const effectiveTrades = Math.min(b.finalized, 5);
         dailyGain = Number((avgSetupPnl * effectiveTrades * 0.25).toFixed(2));
-      } else if (signals.length === 0 && stats && (stats.finalized ?? 0) > 0) {
-        // Fallback to real aggregate DB stats only if client signal list hasn't hydrated yet
-        dayWinRate = Number(baseWinRate.toFixed(1));
-        dailyGain = Number((baselineDailyEdge * 0.5).toFixed(2));
-        sigCount = Math.round((stats.total_signals || 0) / 7);
       }
 
       runningCumulativePnl = Number(
@@ -289,7 +277,8 @@ export default function AnalyticsCharts({
 
       points.push({
         dateLabel: shortLabel,
-        winRate: Math.min(100, Math.max(0, dayWinRate)),
+        winRate:
+          dayWinRate === null ? null : Math.min(100, Math.max(0, dayWinRate)),
         dailyGainPct: dailyGain,
         cumulativePnlPct: runningCumulativePnl,
         signalsCount: sigCount,
@@ -299,27 +288,28 @@ export default function AnalyticsCharts({
     return points;
   }, [signals, stats, mountedDate]);
 
-  const hasData =
-    signals.length > 0 ||
-    (stats?.finalized ?? 0) > 0 ||
-    (stats?.total_signals ?? 0) > 0;
+  // Charts only render when at least one day has real finalized outcomes
+  const hasData = chartData.some((d) => d.winRate !== null || d.dailyGainPct !== 0);
+  const realWinRates = chartData
+    .map((d) => d.winRate)
+    .filter((v): v is number => v !== null);
   const isBooting = isLoading && !stats && signals.length === 0;
 
   const latestWinRate =
     stats?.win_rate_pct !== undefined && stats.win_rate_pct > 0
       ? stats.win_rate_pct
-      : chartData[chartData.length - 1]?.winRate ?? 0;
+      : realWinRates[realWinRates.length - 1] ?? 0;
   const latestEquity = chartData[chartData.length - 1]?.cumulativePnlPct ?? 0;
   const equityPositive = latestEquity >= 0;
   const equityColor = equityPositive ? "#0ECB81" : "#F6465D";
 
   const minWrAxis = Math.max(
     0,
-    Math.floor(Math.min(...chartData.map((d) => d.winRate)) - 8)
+    Math.floor(Math.min(...(realWinRates.length ? realWinRates : [0])) - 8)
   );
   const maxWrAxis = Math.min(
     100,
-    Math.ceil(Math.max(...chartData.map((d) => d.winRate)) + 12)
+    Math.ceil(Math.max(...(realWinRates.length ? realWinRates : [100])) + 12)
   );
 
   const renderPlaceholder = () =>
@@ -331,7 +321,7 @@ export default function AnalyticsCharts({
         compact
         icon={LineChartIcon}
         title="No Data Available"
-        description="Charts populate once the scanner finalizes its first signal outcomes."
+        description="Charts populate once signals in the last 7 days reach a TP, breakeven or SL outcome."
         className="h-full"
       />
     );
@@ -386,7 +376,9 @@ export default function AnalyticsCharts({
                   labelStyle={{ color: "#848E9C", marginBottom: 2 }}
                   itemStyle={{ color: "#22d3ee", fontWeight: 600, padding: 0 }}
                   formatter={(value) => [
-                    `${Number(value ?? 0).toFixed(1)}%`,
+                    value === null || value === undefined
+                      ? "No outcomes"
+                      : `${Number(value).toFixed(1)}%`,
                     "Daily Win Rate",
                   ]}
                 />
@@ -401,7 +393,8 @@ export default function AnalyticsCharts({
                   stroke="#22d3ee"
                   strokeWidth={2}
                   fill="url(#winRateAreaFill)"
-                  dot={false}
+                  connectNulls
+                  dot={{ r: 2.5, fill: "#22d3ee", stroke: "#181A20", strokeWidth: 1.5 }}
                   activeDot={{
                     r: 4,
                     fill: "#22d3ee",
@@ -418,15 +411,15 @@ export default function AnalyticsCharts({
         <ChartCard
           icon={DollarSign}
           iconClass="bg-emerald-400/10 text-emerald-400"
-          title="PnL Equity Curve"
-          subtitle="Net realized from TP wins, fee-adjusted BE saves & SL exits"
+          title="Modeled PnL Curve"
+          subtitle="Estimated from TP/BE/SL outcomes (50% booked at TP1, fee-adjusted BE)"
           value={
             hasData
               ? `${equityPositive ? "+" : ""}${latestEquity.toFixed(2)}%`
               : "—"
           }
           valueClass={equityPositive ? "text-emerald-400" : "text-rose-400"}
-          valueLabel="7D Net Return"
+          valueLabel="7D Modeled"
         >
           {!hasData ? (
             renderPlaceholder()
@@ -469,7 +462,7 @@ export default function AnalyticsCharts({
                     const num = Number(value ?? 0);
                     return [
                       `${num >= 0 ? "+" : ""}${num.toFixed(2)}%`,
-                      "Cumulative PnL",
+                      "Modeled cumulative PnL",
                     ];
                   }}
                 />

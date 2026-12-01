@@ -35,8 +35,9 @@ type SortKey =
   | "usd_value"
   | "respect_rate";
 
-function normalizeRespectPct(raw?: number): number {
-  if (raw === undefined || raw === null) return 75;
+/** Returns null when no respect-rate data exists (never an assumed value). */
+function normalizeRespectPct(raw?: number | null): number | null {
+  if (raw === undefined || raw === null) return null;
   return raw <= 1 ? Math.round(raw * 100) : Math.round(raw);
 }
 
@@ -130,9 +131,10 @@ export default function WallTable({
         return symA.localeCompare(symB);
       }
 
+      // Walls without respect data sort after walls that have it
       const respDiff =
-        normalizeRespectPct(b.respect_rate) -
-        normalizeRespectPct(a.respect_rate);
+        (normalizeRespectPct(b.respect_rate) ?? -1) -
+        (normalizeRespectPct(a.respect_rate) ?? -1);
       if (respDiff !== 0) return respDiff;
       if (b.usd_value !== a.usd_value) return b.usd_value - a.usd_value;
       return symA.localeCompare(symB);
@@ -195,15 +197,18 @@ export default function WallTable({
             {sortedWalls.map((wall) => {
               const cleanSym = wall.symbol.trim().toUpperCase();
               const respectPct = normalizeRespectPct(wall.respect_rate);
-              const wallScore = Math.round(
+              const rawScore =
                 wall.score ??
-                  wall.wall_score ??
-                  wall.entry_score ??
-                  wall.relevance_score ??
-                  68
-              );
-              const distPct = wall.distance_pct ?? 0.45;
-              const midPrice = wall.mid_price || wall.price * (1 + distPct / 100);
+                wall.wall_score ??
+                wall.entry_score ??
+                wall.relevance_score;
+              const wallScore =
+                typeof rawScore === "number" ? Math.round(rawScore) : null;
+              const distPct =
+                typeof wall.distance_pct === "number" ? wall.distance_pct : null;
+              const midPrice =
+                wall.mid_price ||
+                (distPct !== null ? wall.price * (1 + distPct / 100) : undefined);
               const firstDetectedIso =
                 wall.first_detected_at ||
                 wall.detected_at ||
@@ -232,7 +237,7 @@ export default function WallTable({
                         exchange: wall.exchange,
                         price: wall.price,
                         usd_value: wall.usd_value,
-                        distance_pct: distPct,
+                        distance_pct: distPct ?? undefined,
                       },
                     ];
 
@@ -290,9 +295,11 @@ export default function WallTable({
                             New
                           </span>
                         )}
-                        <span className="rounded bg-panel-3/70 px-1.5 py-0.5 font-mono text-[10px] font-medium text-ink-muted">
-                          {wallScore} pts
-                        </span>
+                        {wallScore !== null && (
+                          <span className="rounded bg-panel-3/70 px-1.5 py-0.5 font-mono text-[10px] font-medium text-ink-muted">
+                            {wallScore} pts
+                          </span>
+                        )}
                       </div>
                       <div className="mt-1 flex items-center gap-1.5 font-mono text-xs">
                         <span className="text-ink-subtle">Mid</span>
@@ -307,7 +314,7 @@ export default function WallTable({
                         ${wall.usd_value.toLocaleString("en-US", { maximumFractionDigits: 0 })}
                       </div>
                       <span className="mt-0.5 inline-block font-mono text-[11px] text-ink-muted">
-                        -{distPct.toFixed(2)}% away
+                        {distPct !== null ? `-${distPct.toFixed(2)}% away` : "Distance —"}
                       </span>
                     </div>
                   </div>
@@ -332,7 +339,10 @@ export default function WallTable({
                             @${formatCryptoPrice(ew.price)}
                           </span>{" "}
                           <span className="text-[11px] text-ink-subtle">
-                            -{(ew.distance_pct ?? distPct).toFixed(2)}%
+                            {(() => {
+                              const d = ew.distance_pct ?? distPct;
+                              return d !== null && d !== undefined ? `-${d.toFixed(2)}%` : "—";
+                            })()}
                           </span>
                         </div>
                       </div>
@@ -346,11 +356,11 @@ export default function WallTable({
                       <div className="h-1 w-12 overflow-hidden rounded-full bg-panel-3">
                         <div
                           className="h-full rounded-full bg-emerald-400"
-                          style={{ width: `${Math.min(100, respectPct)}%` }}
+                          style={{ width: `${Math.min(100, respectPct ?? 0)}%` }}
                         />
                       </div>
                       <strong className="font-mono font-medium text-ink">
-                        {respectPct}%
+                        {respectPct !== null ? `${respectPct}%` : "—"}
                       </strong>
                       <span className="text-edge-strong">•</span>
                       <span

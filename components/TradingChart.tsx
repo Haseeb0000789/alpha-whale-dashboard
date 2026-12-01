@@ -44,6 +44,11 @@ export default function TradingChart({
   const priceLinesRef = useRef<IPriceLine[]>([]);
   const fittedKeyRef = useRef<string>("");
   const levelsRef = useRef({ entryPrice, stopLoss, tp1Price, tp2Price });
+  // Price used only to pick decimal precision: the real entry if there is
+  // one, otherwise the latest real candle close.
+  const lastClose = candles && candles.length > 0 ? candles[candles.length - 1].close : 0;
+  const precisionRef = entryPrice > 0 ? entryPrice : lastClose;
+  const precisionRefRef = useRef(precisionRef);
 
   // No synthetic OHLC generation: only real candles from the API are ever
   // charted. When fewer than 6 bars have arrived, hasRealData stays false
@@ -67,7 +72,7 @@ export default function TradingChart({
     container.innerHTML = "";
     fittedKeyRef.current = "";
 
-    const initEntry = levelsRef.current.entryPrice;
+    const initEntry = precisionRefRef.current;
     const precision =
       initEntry < 0.01 ? 6 : initEntry < 1 ? 5 : initEntry < 100 ? 4 : 2;
     const minMove = Number((1 / Math.pow(10, precision)).toFixed(precision));
@@ -178,12 +183,13 @@ export default function TradingChart({
   // 2. Update Candles & Single Clean Set of Price Lines Without Duplicating
   useEffect(() => {
     levelsRef.current = { entryPrice, stopLoss, tp1Price, tp2Price };
+    precisionRefRef.current = precisionRef;
     const series = seriesRef.current;
     const chart = chartInstanceRef.current;
     if (!series || !chart) return;
 
     const precision =
-      entryPrice < 0.01 ? 6 : entryPrice < 1 ? 5 : entryPrice < 100 ? 4 : 2;
+      precisionRef < 0.01 ? 6 : precisionRef < 1 ? 5 : precisionRef < 100 ? 4 : 2;
     const minMove = Number((1 / Math.pow(10, precision)).toFixed(precision));
     series.applyOptions({
       priceFormat: { type: "price", precision, minMove },
@@ -266,7 +272,7 @@ export default function TradingChart({
       fittedKeyRef.current = fitKey;
       chart.timeScale().fitContent();
     }
-  }, [chartData, symbol, timeframe, entryPrice, stopLoss, tp1Price, tp2Price]);
+  }, [chartData, symbol, timeframe, entryPrice, stopLoss, tp1Price, tp2Price, precisionRef]);
 
   const levelChip =
     "inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-mono text-[10px] font-medium";

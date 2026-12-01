@@ -77,10 +77,16 @@ function LiveWallsContent() {
           return null;
         }
 
+        // Mid price must come from real data: the reported mid, or one derived
+        // from a reported distance. Without either, the proximity filter can't
+        // be verified, so the wall is skipped instead of assuming a distance.
         const canonicalMid =
           w.mid_price && w.mid_price > w.price
             ? w.mid_price
-            : w.price * (1 + (w.distance_pct ?? 0.4) / 100);
+            : typeof w.distance_pct === "number" && w.distance_pct > 0
+            ? w.price * (1 + w.distance_pct / 100)
+            : null;
+        if (canonicalMid === null) return null;
 
         if (w.exchange_walls && w.exchange_walls.length > 0) {
           const validExWalls = w.exchange_walls
