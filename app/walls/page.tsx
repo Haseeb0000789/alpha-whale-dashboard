@@ -247,152 +247,179 @@ function LiveWallsContent() {
     setShowDepthDrawer(true);
   };
 
+  const chipSelectClass =
+    "appearance-none rounded-lg border border-edge bg-canvas py-1 pl-2.5 pr-7 font-mono text-[11px] font-medium text-ink transition-colors hover:border-edge-strong focus:border-edge-strong focus:outline-none";
+
   return (
-    <main className="mx-auto max-w-[1600px] space-y-3 px-4 py-3 sm:px-6 pb-20">
-      {/* Ultra-Slim Top Header: Total Count, Strict Filter Badges, Collapsible Depth Toggle, Small Search Input & Refresh */}
-      <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-lg border border-[#2B3139] bg-[#161A1E] px-3.5 py-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-xs font-bold uppercase tracking-wider text-white sm:text-sm">
-            Live Bid Walls
-          </h1>
-          <span className="rounded border border-white/10 bg-white/5 px-2 py-0.5 font-mono text-xs font-bold text-emerald-400">
-            {filteredWalls.length} Active
-          </span>
-          <span className="rounded border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[11px] font-bold text-amber-300">
-            Binance Only
-          </span>
-          <select
-            value={effectiveMinScore}
-            onChange={(e) =>
-              setScoreOverride({
-                base: syncedMinScore,
-                val: Number(e.target.value),
-              })
-            }
-            aria-label="Minimum Wall Score"
-            className="rounded border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[11px] font-bold text-emerald-300 focus:outline-none"
-          >
-            {![68, 75, 80, 85].includes(syncedMinScore) && (
-              <option value={syncedMinScore} className="bg-[#161A1E] text-white">
-                Score {syncedMinScore}+ (Synced)
-              </option>
-            )}
-            <option value={68} className="bg-[#161A1E] text-white">
-              Score 68+ {syncedMinScore === 68 ? "(Synced)" : ""}
-            </option>
-            <option value={75} className="bg-[#161A1E] text-white">
-              Score 75+ {syncedMinScore === 75 ? "(Synced)" : ""}
-            </option>
-            <option value={80} className="bg-[#161A1E] text-white">
-              Score 80+ {syncedMinScore === 80 ? "(Synced)" : ""}
-            </option>
-            <option value={85} className="bg-[#161A1E] text-white">
-              Score 85+ {syncedMinScore === 85 ? "(Synced)" : ""}
-            </option>
-          </select>
-          <select
-            value={minWallUsd}
-            onChange={(e) =>
-              setSizeOverride({
-                base: syncedMinWallUsd,
-                val: Number(e.target.value),
-              })
-            }
-            aria-label="Minimum Wall Size USD"
-            className="rounded border border-[#2B3139] bg-[#1E2329] px-2 py-0.5 font-mono text-[11px] font-bold text-slate-200 focus:outline-none"
-          >
-            {![5000, 10000, 15000, 25000].includes(syncedMinWallUsd) && (
-              <option value={syncedMinWallUsd} className="bg-[#161A1E] text-white">
-                Min ${syncedMinWallUsd.toLocaleString()} (Synced)
-              </option>
-            )}
-            <option value={5000} className="bg-[#161A1E] text-white">
-              Min $5,000 {syncedMinWallUsd === 5000 ? "(Synced)" : ""}
-            </option>
-            <option value={10000} className="bg-[#161A1E] text-white">
-              Min $10,000 {syncedMinWallUsd === 10000 ? "(Synced)" : ""}
-            </option>
-            <option value={15000} className="bg-[#161A1E] text-white">
-              Min $15,000 {syncedMinWallUsd === 15000 ? "(Synced)" : ""}
-            </option>
-            <option value={25000} className="bg-[#161A1E] text-white">
-              Min $25,000 {syncedMinWallUsd === 25000 ? "(Synced)" : ""}
-            </option>
-          </select>
-          <span className="rounded border border-purple-500/30 bg-purple-500/10 px-2 py-0.5 font-mono text-[11px] font-bold text-purple-300">
-            Max -{maxProximityPct.toFixed(1)}%
-          </span>
+    <main className="mx-auto max-w-[1600px] space-y-3 px-4 pb-28 pt-4 sm:px-6 md:pb-24">
+      {/* Page heading + actions */}
+      <div className="flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <div className="flex items-center gap-2">
+            <h1 className="text-lg font-semibold tracking-[-0.02em] text-ink sm:text-xl">
+              Live Bid Walls
+            </h1>
+            <span className="inline-flex items-center gap-1.5 rounded-md bg-emerald-400/10 px-2 py-0.5 font-mono text-[11px] font-semibold text-emerald-400">
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
+              {filteredWalls.length} active
+            </span>
+          </div>
+          <p className="mt-0.5 text-xs text-ink-muted">
+            Institutional L2 liquidity clusters below mid price · Binance only
+          </p>
         </div>
 
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => setShowDepthDrawer((prev) => !prev)}
-            className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-semibold transition-colors ${
-              showDepthDrawer
-                ? "border-emerald-500/40 bg-[#2B3139] text-white"
-                : "border-[#2B3139] bg-[#1E2329] text-slate-300 hover:border-slate-600 hover:text-white"
-            }`}
-          >
-            <BarChart3 className="h-3.5 w-3.5 text-emerald-400" />
-            <span>
-              L2 Depth {focusedSym ? `(${focusedSym})` : ""}
-            </span>
-            {showDepthDrawer ? (
-              <ChevronUp className="h-3.5 w-3.5 text-slate-400" />
-            ) : (
-              <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
-            )}
-          </button>
-
-          <div className="relative">
-            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
+        <div className="flex w-full items-center gap-2 sm:w-auto">
+          <div className="relative flex-1 sm:flex-none">
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-subtle" />
             <input
               type="text"
               value={searchSymbol}
               onChange={(e) => setSearchSymbol(e.target.value)}
-              placeholder="Search token..."
-              className="w-36 rounded-md border border-[#2B3139] bg-[#0B0E11] py-1 pl-8 pr-2.5 text-xs text-white placeholder-slate-500 focus:border-slate-500 focus:outline-none sm:w-44"
+              placeholder="Search token…"
+              className="w-full rounded-lg border border-edge bg-panel py-1.5 pl-8 pr-2.5 text-xs text-ink placeholder:text-ink-subtle transition-colors focus:border-edge-strong focus:outline-none sm:w-48"
             />
           </div>
 
           <button
+            onClick={() => setShowDepthDrawer((prev) => !prev)}
+            className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors ${
+              showDepthDrawer
+                ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
+                : "border-edge bg-panel text-ink-muted hover:border-edge-strong hover:text-ink"
+            }`}
+          >
+            <BarChart3 className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">
+              L2 Depth{focusedSym ? ` · ${focusedSym}` : ""}
+            </span>
+            <span className="sm:hidden">Depth</span>
+            {showDepthDrawer ? (
+              <ChevronUp className="h-3.5 w-3.5 opacity-70" />
+            ) : (
+              <ChevronDown className="h-3.5 w-3.5 opacity-70" />
+            )}
+          </button>
+
+          <button
             onClick={triggerRefresh}
             title="Refresh Live Walls"
-            className="inline-flex items-center justify-center rounded-md border border-[#2B3139] bg-[#1E2329] p-1.5 text-slate-300 transition hover:border-slate-600 hover:text-white"
+            aria-label="Refresh Live Walls"
+            className="inline-flex shrink-0 items-center justify-center rounded-lg border border-edge bg-panel p-2 text-ink-muted transition-colors hover:border-edge-strong hover:text-ink active:scale-95"
           >
             <RefreshCw className="h-3.5 w-3.5" />
           </button>
         </div>
       </div>
 
-      {/* Collapsible Top L2 Depth Chart Drawer (Never squeezes the full-width walls grid) */}
+      {/* Filter strip — horizontally scrollable on mobile */}
+      <div className="-mx-4 overflow-x-auto px-4 no-scrollbar sm:mx-0 sm:px-0">
+        <div className="flex w-max items-center gap-2 text-[11px]">
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-amber-500/25 bg-amber-500/10 px-2.5 py-1 font-medium text-amber-300">
+            Binance only
+          </span>
+
+          <div className="relative flex shrink-0 items-center">
+            <select
+              value={effectiveMinScore}
+              onChange={(e) =>
+                setScoreOverride({
+                  base: syncedMinScore,
+                  val: Number(e.target.value),
+                })
+              }
+              aria-label="Minimum Wall Score"
+              className={chipSelectClass}
+            >
+              {![68, 75, 80, 85].includes(syncedMinScore) && (
+                <option value={syncedMinScore}>
+                  Score {syncedMinScore}+ (Synced)
+                </option>
+              )}
+              <option value={68}>
+                Score 68+ {syncedMinScore === 68 ? "(Synced)" : ""}
+              </option>
+              <option value={75}>
+                Score 75+ {syncedMinScore === 75 ? "(Synced)" : ""}
+              </option>
+              <option value={80}>
+                Score 80+ {syncedMinScore === 80 ? "(Synced)" : ""}
+              </option>
+              <option value={85}>
+                Score 85+ {syncedMinScore === 85 ? "(Synced)" : ""}
+              </option>
+            </select>
+            <ChevronDown className="pointer-events-none absolute right-2 h-3 w-3 text-ink-subtle" />
+          </div>
+
+          <div className="relative flex shrink-0 items-center">
+            <select
+              value={minWallUsd}
+              onChange={(e) =>
+                setSizeOverride({
+                  base: syncedMinWallUsd,
+                  val: Number(e.target.value),
+                })
+              }
+              aria-label="Minimum Wall Size USD"
+              className={chipSelectClass}
+            >
+              {![5000, 10000, 15000, 25000].includes(syncedMinWallUsd) && (
+                <option value={syncedMinWallUsd}>
+                  Min ${syncedMinWallUsd.toLocaleString()} (Synced)
+                </option>
+              )}
+              <option value={5000}>
+                Min $5,000 {syncedMinWallUsd === 5000 ? "(Synced)" : ""}
+              </option>
+              <option value={10000}>
+                Min $10,000 {syncedMinWallUsd === 10000 ? "(Synced)" : ""}
+              </option>
+              <option value={15000}>
+                Min $15,000 {syncedMinWallUsd === 15000 ? "(Synced)" : ""}
+              </option>
+              <option value={25000}>
+                Min $25,000 {syncedMinWallUsd === 25000 ? "(Synced)" : ""}
+              </option>
+            </select>
+            <ChevronDown className="pointer-events-none absolute right-2 h-3 w-3 text-ink-subtle" />
+          </div>
+
+          <span className="inline-flex shrink-0 items-center rounded-lg border border-edge bg-canvas px-2.5 py-1 font-mono font-medium text-ink-muted">
+            Max -{maxProximityPct.toFixed(1)}%
+          </span>
+        </div>
+      </div>
+
+      {/* Collapsible L2 Depth Chart Drawer */}
       <AnimatePresence initial={false}>
         {showDepthDrawer && focusedWall && (
           <motion.div
             initial={{ height: 0, opacity: 0 }}
             animate={{ height: "auto", opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.18 }}
+            transition={{ duration: 0.22, ease: [0.2, 0.8, 0.2, 1] }}
             className="overflow-hidden"
           >
-            <div className="relative rounded-lg border border-[#2B3139] bg-[#161A1E] p-3">
-              <button
-                onClick={() => setShowDepthDrawer(false)}
-                title="Close Depth Chart"
-                className="absolute right-3 top-3 z-10 rounded-md border border-[#2B3139] bg-[#1E2329] p-1 text-slate-400 hover:text-white"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
-              <DepthChart
-                symbol={focusedWall.symbol}
-                midPrice={focusedWall.mid_price || focusedWall.price * 1.005}
-                wallPrice={focusedWall.price}
-                wallUsd={focusedWall.usd_value}
-                depthData={liveDepth}
-                bidAskRatio={liveBidAskRatio}
-                height={260}
-              />
-            </div>
+            <DepthChart
+              symbol={focusedWall.symbol}
+              midPrice={focusedWall.mid_price || focusedWall.price * 1.005}
+              wallPrice={focusedWall.price}
+              wallUsd={focusedWall.usd_value}
+              depthData={liveDepth}
+              bidAskRatio={liveBidAskRatio}
+              height={260}
+              headerRight={
+                <button
+                  onClick={() => setShowDepthDrawer(false)}
+                  title="Close Depth Chart"
+                  aria-label="Close Depth Chart"
+                  className="rounded-md p-1 text-ink-subtle transition-colors hover:bg-panel-3 hover:text-ink"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              }
+            />
           </motion.div>
         )}
       </AnimatePresence>

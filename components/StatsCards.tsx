@@ -7,8 +7,10 @@ import {
   Zap,
   ShieldCheck,
   TrendingUp,
+  Target,
   ArrowUpRight,
   ArrowDownRight,
+  type LucideIcon,
 } from "lucide-react";
 import { ResponsiveContainer, AreaChart, Area, Tooltip } from "recharts";
 
@@ -17,6 +19,100 @@ interface StatsCardsProps {
   signalsTodayCount: number;
   activeCoinsCount: number;
   isLoading: boolean;
+}
+
+type Accent = "cyan" | "emerald" | "amber" | "violet";
+
+const ACCENTS: Record<Accent, { wash: string; icon: string; line: string }> = {
+  cyan: {
+    wash: "from-cyan-400/[0.07]",
+    icon: "text-cyan-400 bg-cyan-400/10",
+    line: "via-cyan-400/40",
+  },
+  emerald: {
+    wash: "from-emerald-400/[0.07]",
+    icon: "text-emerald-400 bg-emerald-400/10",
+    line: "via-emerald-400/40",
+  },
+  amber: {
+    wash: "from-amber-400/[0.06]",
+    icon: "text-amber-400 bg-amber-400/10",
+    line: "via-amber-400/40",
+  },
+  violet: {
+    wash: "from-violet-400/[0.07]",
+    icon: "text-violet-400 bg-violet-400/10",
+    line: "via-violet-400/40",
+  },
+};
+
+function KpiCard({
+  label,
+  icon: Icon,
+  accent,
+  children,
+  footerLabel,
+  footerValue,
+  aside,
+}: {
+  label: string;
+  icon: LucideIcon;
+  accent: Accent;
+  children: React.ReactNode;
+  footerLabel: React.ReactNode;
+  footerValue: React.ReactNode;
+  aside?: React.ReactNode;
+}) {
+  const a = ACCENTS[accent];
+  return (
+    <div
+      className={`group card card-hover relative overflow-hidden bg-gradient-to-br ${a.wash} to-transparent to-60% px-4 pb-3 pt-3.5 hover:-translate-y-0.5`}
+    >
+      <div
+        className={`pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent ${a.line} to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100`}
+      />
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <div className="flex items-center gap-1.5">
+            <span
+              className={`flex h-5 w-5 items-center justify-center rounded-md ${a.icon}`}
+            >
+              <Icon className="h-3 w-3" />
+            </span>
+            <p className="truncate text-xs font-medium text-ink-muted">{label}</p>
+          </div>
+          <div className="mt-2.5">{children}</div>
+        </div>
+        {aside}
+      </div>
+      <div className="mt-3 flex items-center justify-between gap-2 border-t border-edge/70 pt-2.5 text-[11px]">
+        <span className="truncate text-ink-muted">{footerLabel}</span>
+        <span className="shrink-0 font-mono font-medium text-ink">{footerValue}</span>
+      </div>
+    </div>
+  );
+}
+
+function DeltaChip({
+  tone,
+  children,
+}: {
+  tone: "up" | "down" | "neutral";
+  children: React.ReactNode;
+}) {
+  const cls =
+    tone === "up"
+      ? "bg-emerald-400/10 text-emerald-400"
+      : tone === "down"
+      ? "bg-rose-400/10 text-rose-400"
+      : "bg-panel-3 text-ink-muted";
+  return (
+    <span
+      className={`inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 font-mono text-[11px] font-medium ${cls}`}
+    >
+      {children}
+    </span>
+  );
 }
 
 export default function StatsCards({
@@ -46,165 +142,151 @@ export default function StatsCards({
 
   if (isLoading && !stats) {
     return (
-      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {[1, 2, 3, 4].map((i) => (
-          <div
-            key={i}
-            className="h-28 animate-pulse rounded-2xl border border-white/[0.06] bg-slate-900/50 p-4"
-          />
+          <div key={i} className="card h-[132px] animate-pulse p-4">
+            <div className="h-3 w-24 rounded bg-panel-3" />
+            <div className="mt-4 h-7 w-28 rounded bg-panel-3/80" />
+            <div className="mt-5 h-px w-full bg-edge" />
+            <div className="mt-3 h-2.5 w-full rounded bg-panel-3/50" />
+          </div>
         ))}
       </div>
     );
   }
 
   return (
-    <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
       {/* KPI 1: Total Signals & Finalized Count */}
-      <div className="group relative overflow-hidden rounded-2xl border border-slate-800/90 bg-gradient-to-b from-slate-900/90 via-[#0B0F19] to-[#080B12] px-4 py-3.5 shadow-lg backdrop-blur-xl transition-all hover:border-cyan-500/40 hover:shadow-[0_0_25px_rgba(6,182,212,0.12)]">
-        <div className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-cyan-400/80 to-transparent opacity-80" />
-        <div className="flex items-start justify-between">
-          <div>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              Total Signals (7D)
-            </p>
-            <div className="mt-1 flex items-baseline gap-2">
-              <h3 className="font-mono text-2xl font-black tracking-tight text-white sm:text-[26px]">
-                {stats?.total_signals ?? signalsTodayCount}
-              </h3>
-              <span className="rounded-md border border-cyan-500/25 bg-cyan-500/10 px-1.5 py-0.5 font-mono text-[11px] font-bold text-cyan-300">
-                +{signalsTodayCount} Today
-              </span>
-            </div>
-          </div>
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-cyan-500/25 bg-cyan-500/10 text-cyan-400 shadow-[0_0_15px_rgba(6,182,212,0.15)]">
-            <Zap className="h-4 w-4" />
-          </div>
-        </div>
-        <div className="mt-2.5 flex items-center justify-between border-t border-white/[0.06] pt-2 text-[11px]">
-          <span className="text-slate-400">Finalized Outcomes</span>
-          <span className="font-mono font-bold text-emerald-300">
-            {finalizedCount} Tracked
+      <KpiCard
+        label="Total Signals · 7D"
+        icon={Zap}
+        accent="cyan"
+        footerLabel="Finalized outcomes"
+        footerValue={<span className="text-emerald-400">{finalizedCount} tracked</span>}
+      >
+        <div className="flex flex-wrap items-baseline gap-2">
+          <span className="font-mono text-[26px] font-semibold leading-none tracking-tight text-ink">
+            {(stats?.total_signals ?? signalsTodayCount).toLocaleString()}
           </span>
+          <DeltaChip tone="up">+{signalsTodayCount} today</DeltaChip>
         </div>
-      </div>
+      </KpiCard>
 
       {/* KPI 2: Overall Win Rate + Sparkline */}
-      <div className="group relative overflow-hidden rounded-2xl border border-slate-800/90 bg-gradient-to-b from-slate-900/90 via-[#0B0F19] to-[#080B12] px-4 py-3.5 shadow-lg backdrop-blur-xl transition-all hover:border-emerald-500/40 hover:shadow-[0_0_25px_rgba(16,185,129,0.12)]">
-        <div className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-emerald-400/80 to-transparent opacity-80" />
-        <div className="flex items-start justify-between">
-          <div>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              Overall Win Rate (7D)
-            </p>
-            <div className="mt-1 flex items-baseline gap-2">
-              <h3 className="font-mono text-2xl font-black tracking-tight text-emerald-400 sm:text-[26px]">
-                {winRate.toFixed(1)}%
-              </h3>
-              <span className="inline-flex items-center font-mono text-[11px] font-semibold text-emerald-300/90">
-                <ArrowUpRight className="h-3 w-3" />
-                TP1: {tp1Rate.toFixed(1)}%
-              </span>
-            </div>
-          </div>
-          <div className="h-10 w-24">
+      <KpiCard
+        label="Win Rate · 7D"
+        icon={Target}
+        accent="emerald"
+        footerLabel={
+          <>
+            Wall-backed WR{" "}
+            <span className="font-mono text-cyan-400">{wallWinRate.toFixed(1)}%</span>
+          </>
+        }
+        footerValue={`TP2 ${tp2Rate.toFixed(1)}%`}
+        aside={
+          <div className="-mr-1 h-11 w-24 shrink-0">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={sparklineData}>
+              <AreaChart data={sparklineData} margin={{ top: 4, right: 2, left: 2, bottom: 2 }}>
                 <defs>
                   <linearGradient id="winRateGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#10b981" stopOpacity={0.45} />
-                    <stop offset="95%" stopColor="#10b981" stopOpacity={0.0} />
+                    <stop offset="0%" stopColor="#34d399" stopOpacity={0.35} />
+                    <stop offset="100%" stopColor="#34d399" stopOpacity={0} />
                   </linearGradient>
                 </defs>
                 <Tooltip
+                  cursor={false}
                   contentStyle={{
-                    backgroundColor: "#0f172a",
-                    borderColor: "rgba(255,255,255,0.1)",
-                    borderRadius: "8px",
+                    backgroundColor: "#1E2329",
+                    border: "1px solid #2B3139",
+                    borderRadius: "6px",
                     fontSize: "10px",
                     padding: "2px 6px",
                   }}
-                  itemStyle={{ color: "#34d399" }}
+                  itemStyle={{ color: "#34d399", padding: 0 }}
                   labelStyle={{ display: "none" }}
+                  formatter={(v) => [`${Number(v ?? 0).toFixed(1)}%`, "WR"]}
                 />
                 <Area
                   type="monotone"
                   dataKey="wr"
-                  stroke="#10b981"
-                  strokeWidth={2}
+                  stroke="#34d399"
+                  strokeWidth={1.5}
                   fill="url(#winRateGrad)"
+                  isAnimationActive={false}
                 />
               </AreaChart>
             </ResponsiveContainer>
           </div>
-        </div>
-        <div className="mt-2.5 flex items-center justify-between border-t border-white/[0.06] pt-2 text-[11px]">
-          <span className="text-slate-400">
-            🧱 Wall WR: <strong className="font-mono text-cyan-300">{wallWinRate.toFixed(1)}%</strong>
+        }
+      >
+        <div className="flex flex-wrap items-baseline gap-2">
+          <span className="font-mono text-[26px] font-semibold leading-none tracking-tight text-emerald-400">
+            {winRate.toFixed(1)}%
           </span>
-          <span className="font-mono font-bold text-emerald-300">
-            TP2: {tp2Rate.toFixed(1)}%
-          </span>
+          <DeltaChip tone="up">
+            <ArrowUpRight className="h-3 w-3" />
+            TP1 {tp1Rate.toFixed(1)}%
+          </DeltaChip>
         </div>
-      </div>
+      </KpiCard>
 
       {/* KPI 3: Trailing Breakeven Saved vs Stopped Out */}
-      <div className="group relative overflow-hidden rounded-2xl border border-slate-800/90 bg-gradient-to-b from-slate-900/90 via-[#0B0F19] to-[#080B12] px-4 py-3.5 shadow-lg backdrop-blur-xl transition-all hover:border-amber-500/40 hover:shadow-[0_0_25px_rgba(245,158,11,0.12)]">
-        <div className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-amber-400/80 to-transparent opacity-80" />
-        <div className="flex items-start justify-between">
-          <div>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              Trailing Breakeven Saved
-            </p>
-            <div className="mt-1 flex items-baseline gap-2">
-              <h3 className="font-mono text-2xl font-black tracking-tight text-cyan-400 sm:text-[26px]">
-                {breakevenRate.toFixed(1)}%
-              </h3>
-              <span className="rounded-md border border-emerald-500/25 bg-emerald-500/10 px-1.5 py-0.5 font-mono text-[10px] font-bold text-emerald-300">
-                {(winRate + breakevenRate).toFixed(1)}% Safe
-              </span>
-            </div>
-          </div>
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-amber-500/25 bg-amber-500/10 text-amber-400 shadow-[0_0_15px_rgba(245,158,11,0.15)]">
-            <ShieldCheck className="h-4 w-4" />
-          </div>
-        </div>
-        <div className="mt-2.5 flex items-center justify-between border-t border-white/[0.06] pt-2 text-[11px]">
-          <span className="text-slate-400">🛑 Stopped Out (-SL)</span>
-          <span className="font-mono font-bold text-rose-400">
-            {slRate.toFixed(1)}%
+      <KpiCard
+        label="Breakeven Saved"
+        icon={ShieldCheck}
+        accent="amber"
+        footerLabel="Stopped out (SL)"
+        footerValue={<span className="text-rose-400">{slRate.toFixed(1)}%</span>}
+      >
+        <div className="flex flex-wrap items-baseline gap-2">
+          <span className="font-mono text-[26px] font-semibold leading-none tracking-tight text-ink">
+            {breakevenRate.toFixed(1)}%
           </span>
+          <DeltaChip tone="neutral">
+            {(winRate + breakevenRate).toFixed(1)}% safe
+          </DeltaChip>
         </div>
-      </div>
+        {/* Outcome distribution bar */}
+        <div className="mt-2.5 flex h-1 w-full overflow-hidden rounded-full bg-panel-3">
+          <div
+            className="h-full bg-emerald-400"
+            style={{ width: `${Math.min(100, Math.max(0, winRate))}%` }}
+          />
+          <div
+            className="h-full bg-amber-400/80"
+            style={{ width: `${Math.min(100, Math.max(0, breakevenRate))}%` }}
+          />
+          <div
+            className="h-full bg-rose-400/80"
+            style={{ width: `${Math.min(100, Math.max(0, slRate))}%` }}
+          />
+        </div>
+      </KpiCard>
 
       {/* KPI 4: Average Max Gain (MFE) */}
-      <div className="group relative overflow-hidden rounded-2xl border border-slate-800/90 bg-gradient-to-b from-slate-900/90 via-[#0B0F19] to-[#080B12] px-4 py-3.5 shadow-lg backdrop-blur-xl transition-all hover:border-purple-500/40 hover:shadow-[0_0_25px_rgba(168,85,247,0.12)]">
-        <div className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-purple-400/80 to-transparent opacity-80" />
-        <div className="flex items-start justify-between">
-          <div>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              Average Max Gain (MFE)
-            </p>
-            <div className="mt-1 flex items-baseline gap-2">
-              <h3 className="font-mono text-2xl font-black tracking-tight text-white sm:text-[26px]">
-                +{avgGain.toFixed(2)}%
-              </h3>
-              <span className="inline-flex items-center gap-0.5 font-mono text-[11px] font-semibold text-rose-400">
-                <ArrowDownRight className="h-3 w-3" />
-                {avgDd.toFixed(2)}% DD
-              </span>
-            </div>
-          </div>
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-purple-500/25 bg-purple-500/10 text-purple-400 shadow-[0_0_15px_rgba(168,85,247,0.15)]">
-            <TrendingUp className="h-4 w-4" />
-          </div>
-        </div>
-        <div className="mt-2.5 flex items-center justify-between border-t border-white/[0.06] pt-2 text-[11px]">
-          <span className="text-slate-400">Avg Risk-to-Reward Profile</span>
-          <span className="font-mono font-bold text-purple-300">
+      <KpiCard
+        label="Avg Max Gain (MFE)"
+        icon={TrendingUp}
+        accent="violet"
+        footerLabel="Avg risk-to-reward"
+        footerValue={
+          <span className="text-violet-300">
             1 : {Math.abs(avgDd) > 0 ? (avgGain / Math.abs(avgDd)).toFixed(2) : "1.83"}
           </span>
+        }
+      >
+        <div className="flex flex-wrap items-baseline gap-2">
+          <span className="font-mono text-[26px] font-semibold leading-none tracking-tight text-ink">
+            +{avgGain.toFixed(2)}%
+          </span>
+          <DeltaChip tone="down">
+            <ArrowDownRight className="h-3 w-3" />
+            {avgDd.toFixed(2)}% DD
+          </DeltaChip>
         </div>
-      </div>
+      </KpiCard>
     </div>
   );
 }

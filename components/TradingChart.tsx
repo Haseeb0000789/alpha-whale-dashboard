@@ -111,45 +111,47 @@ export default function TradingChart({
       width: container.clientWidth,
       height,
       layout: {
-        background: { type: ColorType.Solid, color: "transparent" },
-        textColor: "#94a3b8",
+        background: { type: ColorType.Solid, color: "#181A20" },
+        textColor: "#848E9C",
         fontSize: 11,
       },
       grid: {
-        vertLines: { color: "rgba(148, 163, 184, 0.06)" },
-        horzLines: { color: "rgba(148, 163, 184, 0.06)" },
+        vertLines: { color: "rgba(43, 49, 57, 0.45)" },
+        horzLines: { color: "rgba(43, 49, 57, 0.45)" },
       },
       crosshair: {
         mode: CrosshairMode.Normal,
         vertLine: {
-          color: "rgba(6, 182, 212, 0.45)",
+          color: "#474D57",
           width: 1,
           style: LineStyle.Dashed,
+          labelBackgroundColor: "#2B3139",
         },
         horzLine: {
-          color: "rgba(6, 182, 212, 0.45)",
+          color: "#474D57",
           width: 1,
           style: LineStyle.Dashed,
+          labelBackgroundColor: "#2B3139",
         },
       },
       rightPriceScale: {
-        borderColor: "rgba(148, 163, 184, 0.12)",
+        borderColor: "#2B3139",
         scaleMargins: { top: 0.15, bottom: 0.15 },
       },
       timeScale: {
-        borderColor: "rgba(148, 163, 184, 0.12)",
+        borderColor: "#2B3139",
         timeVisible: true,
         secondsVisible: false,
       },
     });
 
     const candleSeries = chart.addSeries(CandlestickSeries, {
-      upColor: "#10b981",
-      downColor: "#f43f5e",
-      borderUpColor: "#10b981",
-      borderDownColor: "#f43f5e",
-      wickUpColor: "#34d399",
-      wickDownColor: "#fb7185",
+      upColor: "#0ECB81",
+      downColor: "#F6465D",
+      borderUpColor: "#0ECB81",
+      borderDownColor: "#F6465D",
+      wickUpColor: "#0ECB81",
+      wickDownColor: "#F6465D",
       lastValueVisible: false,
       priceLineVisible: false,
       priceFormat: {
@@ -301,33 +303,46 @@ export default function TradingChart({
     }
   }, [chartData, symbol, timeframe, entryPrice, stopLoss, tp1Price, tp2Price]);
 
+  const levelChip =
+    "inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-mono text-[10px] font-medium";
+
   return (
-    <div className="rounded-2xl border border-slate-700/50 bg-slate-800/40 p-4 backdrop-blur-xl">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <CandlestickChart className="h-4 w-4 text-cyan-400" />
-          <h3 className="text-xs font-bold uppercase tracking-wider text-white">
-            {symbol.trim().toUpperCase()}/USDT • {timeframe.toUpperCase()} Live Structure
-          </h3>
+    <div className="card p-4">
+      <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-cyan-400/10 text-cyan-400">
+            <CandlestickChart className="h-4 w-4" />
+          </div>
+          <div>
+            <h3 className="text-sm font-semibold tracking-tight text-ink">
+              {symbol.trim().toUpperCase()}
+              <span className="text-ink-subtle">/USDT</span>
+            </h3>
+            <p className="text-[11px] text-ink-muted">
+              {timeframe.toUpperCase()} · Live structure
+            </p>
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 font-mono text-[10px]">
-          <span className="rounded border border-cyan-500/30 bg-cyan-500/10 px-1.5 py-0.5 text-cyan-300">
-            Entry ${formatCryptoPrice(entryPrice)}
-          </span>
-          <span className="rounded border border-rose-500/30 bg-rose-500/10 px-1.5 py-0.5 text-rose-300">
-            SL ${formatCryptoPrice(stopLoss)}
-          </span>
-          <span className="rounded border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 text-emerald-300">
-            TP1 ${formatCryptoPrice(tp1Price)}
-          </span>
-          <span className="rounded border border-purple-500/30 bg-purple-500/10 px-1.5 py-0.5 text-purple-300">
-            TP2 ${formatCryptoPrice(tp2Price)}
-          </span>
+        <div className="-mx-4 w-[calc(100%+2rem)] overflow-x-auto px-4 no-scrollbar sm:mx-0 sm:w-auto sm:px-0">
+          <div className="flex w-max items-center gap-1">
+            <span className={`${levelChip} bg-cyan-400/10 text-cyan-300`}>
+              Entry ${formatCryptoPrice(entryPrice)}
+            </span>
+            <span className={`${levelChip} bg-rose-400/10 text-rose-400`}>
+              SL ${formatCryptoPrice(stopLoss)}
+            </span>
+            <span className={`${levelChip} bg-emerald-400/10 text-emerald-400`}>
+              TP1 ${formatCryptoPrice(tp1Price)}
+            </span>
+            <span className={`${levelChip} bg-violet-400/10 text-violet-300`}>
+              TP2 ${formatCryptoPrice(tp2Price)}
+            </span>
+          </div>
         </div>
       </div>
 
-      <div ref={chartContainerRef} className="w-full overflow-hidden rounded-xl" />
+      <div ref={chartContainerRef} className="w-full overflow-hidden rounded-lg" />
     </div>
   );
 }

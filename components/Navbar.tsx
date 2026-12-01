@@ -14,8 +14,6 @@ import {
   Settings,
   Menu,
   X,
-  Wifi,
-  WifiOff,
   Lock,
   KeyRound,
   LogOut,
@@ -39,123 +37,133 @@ function NavbarContent() {
   };
 
   return (
-    <header className="sticky top-0 z-40 border-b border-[#2B3139] bg-[#0B0E11]/95 backdrop-blur-md">
-      <div className="mx-auto flex h-12 max-w-[1600px] items-center justify-between px-4 sm:px-6">
-        {/* Brand Identity */}
-        <Link
-          href="/"
-          className="flex items-center gap-2 focus:outline-none"
-          onClick={() => setMobileMenuOpen(false)}
-        >
-          <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-white/10 bg-[#1E2329]">
-            <Activity className="h-3.5 w-3.5 text-emerald-400" />
-          </div>
-          <div className="flex items-baseline gap-1.5">
-            <span className="text-sm font-bold tracking-tight text-white">
-              Alpha Terminal
-            </span>
-            <span className="font-mono text-[10px] font-medium text-slate-500">
-              v5.0
-            </span>
-          </div>
-        </Link>
+    <header className="sticky top-0 z-40 border-b border-edge bg-canvas/85 backdrop-blur-xl supports-[backdrop-filter]:bg-canvas/70">
+      <div className="mx-auto flex h-14 max-w-[1600px] items-center justify-between gap-3 px-4 sm:px-6">
+        <div className="flex h-full items-center gap-8">
+          {/* Brand Identity */}
+          <Link
+            href="/"
+            className="group flex items-center gap-2.5 rounded-md focus:outline-none"
+            onClick={() => setMobileMenuOpen(false)}
+          >
+            <div className="relative flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-emerald-400/20 to-cyan-400/10 ring-1 ring-inset ring-emerald-400/30">
+              <Activity className="h-3.5 w-3.5 text-emerald-400" />
+            </div>
+            <div className="flex items-baseline gap-1.5">
+              <span className="text-[15px] font-semibold tracking-[-0.02em] text-ink">
+                Alpha Terminal
+              </span>
+              <span className="hidden rounded bg-panel-2 px-1 py-px font-mono text-[9px] font-medium text-ink-subtle sm:inline">
+                v5.0
+              </span>
+            </div>
+          </Link>
 
-        {/* Desktop Links — Sleek Segmented Control */}
-        <nav className="hidden items-center gap-0.5 rounded-lg border border-[#2B3139] bg-[#161A1E] p-0.5 md:flex">
-          {NAV_LINKS.map((item) => {
-            const Icon = item.icon;
-            const active = isActive(item.href);
-            const isVipLocked = !authRole && item.href !== "/";
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`relative flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-semibold transition-colors ${
-                  active ? "text-white" : "text-slate-400 hover:text-slate-200"
-                }`}
-              >
-                {active && (
-                  <motion.div
-                    layoutId="activeNavbarPill"
-                    transition={{ type: "spring", stiffness: 420, damping: 34 }}
-                    className="absolute inset-0 rounded-md bg-[#2B3139]"
-                  />
-                )}
-                <Icon
-                  className={`relative z-10 h-3.5 w-3.5 ${
-                    active ? "text-emerald-400" : "text-slate-500"
+          {/* Desktop Links — underline indicator */}
+          <nav className="hidden h-full items-stretch gap-1 md:flex">
+            {NAV_LINKS.map((item) => {
+              const Icon = item.icon;
+              const active = isActive(item.href);
+              const isVipLocked = !authRole && item.href !== "/";
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={`group relative flex items-center gap-1.5 px-3 text-[13px] font-medium transition-colors ${
+                    active ? "text-ink" : "text-ink-muted hover:text-ink"
                   }`}
-                />
-                <span className="relative z-10">{item.name}</span>
-                {isVipLocked && (
-                  <Lock className="relative z-10 h-2.5 w-2.5 text-amber-400/80" />
-                )}
-              </Link>
-            );
-          })}
-        </nav>
+                >
+                  <Icon
+                    className={`h-3.5 w-3.5 transition-colors ${
+                      active
+                        ? "text-emerald-400"
+                        : "text-ink-subtle group-hover:text-ink-muted"
+                    }`}
+                  />
+                  <span>{item.name}</span>
+                  {isVipLocked && (
+                    <Lock className="h-2.5 w-2.5 text-amber-400/80" />
+                  )}
+                  {active && (
+                    <motion.span
+                      layoutId="navbarUnderline"
+                      transition={{ type: "spring", stiffness: 480, damping: 38 }}
+                      className="absolute inset-x-3 -bottom-px h-[2px] rounded-full bg-emerald-400"
+                    />
+                  )}
+                </Link>
+              );
+            })}
+          </nav>
+        </div>
 
-        {/* Right Controls: Auth Role Badge + Live WebSocket Status + Control Center */}
+        {/* Right Controls */}
         <div className="flex items-center gap-1.5">
+          <button
+            onClick={triggerRefresh}
+            title="Click to force instant WebSocket sync"
+            className="hidden items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-ink-muted transition-colors hover:bg-panel-2 hover:text-ink lg:flex"
+          >
+            <span className="relative flex h-2 w-2">
+              {isConnected && (
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-50" />
+              )}
+              <span
+                className={`relative inline-flex h-2 w-2 rounded-full ${
+                  isConnected ? "bg-emerald-400" : "animate-pulse bg-amber-400"
+                }`}
+              />
+            </span>
+            <span>{isConnected ? "Live" : "Syncing"}</span>
+          </button>
+
+          <span className="mx-1 hidden h-5 w-px bg-edge lg:block" />
+
           {authRole ? (
             <button
               onClick={logoutAccess}
               title="Click to lock / logout VIP & Admin session"
-              className={`flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-[11px] font-semibold transition ${
+              className={`group flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${
                 authRole === "admin"
-                  ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20"
-                  : "border-amber-500/40 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20"
+                  ? "bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/15"
+                  : "bg-amber-500/10 text-amber-300 hover:bg-amber-500/15"
               }`}
             >
-              <KeyRound className="h-3 w-3" />
-              <span>{authRole === "admin" ? "Admin Active" : "VIP Active"}</span>
-              <LogOut className="h-3 w-3 opacity-75" />
+              <KeyRound className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">
+                {authRole === "admin" ? "Admin" : "VIP"}
+              </span>
+              <LogOut className="h-3 w-3 opacity-60 transition-opacity group-hover:opacity-100" />
             </button>
           ) : (
             <Link
               href="/signals"
-              className="flex items-center gap-1.5 rounded-md border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-[11px] font-semibold text-amber-300 transition hover:bg-amber-500/20"
+              className="flex items-center gap-1.5 rounded-lg bg-amber-500/10 px-2.5 py-1.5 text-xs font-semibold text-amber-300 transition-colors hover:bg-amber-500/15"
             >
-              <Lock className="h-3 w-3" />
+              <Lock className="h-3.5 w-3.5" />
               <span>Unlock VIP</span>
             </Link>
           )}
 
-          <button
-            onClick={triggerRefresh}
-            title="Click to force instant WebSocket sync"
-            className="hidden items-center gap-1.5 rounded-md border border-[#2B3139] bg-[#161A1E] px-2.5 py-1 text-[11px] font-medium text-slate-300 transition hover:border-slate-600 hover:text-white lg:flex"
-          >
-            {isConnected ? (
-              <>
-                <Wifi className="h-3 w-3 text-emerald-400" />
-                <span>Live</span>
-              </>
-            ) : (
-              <>
-                <WifiOff className="h-3 w-3 animate-pulse text-amber-400" />
-                <span>Syncing</span>
-              </>
-            )}
-          </button>
-
           <Link
             href="/settings"
             onClick={() => setMobileMenuOpen(false)}
-            className={`flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-semibold transition ${
+            title="Control Center"
+            className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors ${
               pathname === "/settings"
-                ? "border-slate-600 bg-[#2B3139] text-white"
-                : "border-[#2B3139] bg-[#161A1E] text-slate-300 hover:border-slate-600 hover:text-white"
+                ? "bg-panel-3 text-ink"
+                : "text-ink-muted hover:bg-panel-2 hover:text-ink"
             }`}
           >
-            <Settings className="h-3.5 w-3.5 text-slate-400" />
+            <Settings className="h-4 w-4" />
             <span className="hidden sm:inline">Control Center</span>
           </Link>
 
           <button
             type="button"
+            aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="flex h-8 w-8 items-center justify-center rounded-md border border-[#2B3139] bg-[#161A1E] text-slate-300 md:hidden"
+            className="flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-panel-2 hover:text-ink md:hidden"
           >
             {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
           </button>
@@ -169,9 +177,10 @@ function NavbarContent() {
             initial={{ height: 0, opacity: 0 }}
             animate={{ height: "auto", opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
-            className="overflow-hidden border-t border-[#2B3139] bg-[#0B0E11] px-4 pb-3 pt-2 md:hidden"
+            transition={{ duration: 0.2, ease: [0.2, 0.8, 0.2, 1] }}
+            className="overflow-hidden border-t border-edge bg-canvas md:hidden"
           >
-            <div className="flex flex-col gap-1">
+            <div className="flex flex-col gap-0.5 px-3 pb-3 pt-2">
               {NAV_LINKS.map((item) => {
                 const Icon = item.icon;
                 const active = isActive(item.href);
@@ -181,26 +190,48 @@ function NavbarContent() {
                     key={item.href}
                     href={item.href}
                     onClick={() => setMobileMenuOpen(false)}
-                    className={`flex items-center justify-between rounded-md px-3 py-2 text-xs font-semibold ${
+                    className={`flex items-center justify-between rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
                       active
-                        ? "bg-[#2B3139] text-white"
-                        : "text-slate-400 hover:bg-[#1E2329] hover:text-slate-200"
+                        ? "bg-panel-2 text-ink"
+                        : "text-ink-muted hover:bg-panel hover:text-ink"
                     }`}
                   >
                     <div className="flex items-center gap-2.5">
                       <Icon
-                        className={`h-3.5 w-3.5 ${
-                          active ? "text-emerald-400" : "text-slate-500"
+                        className={`h-4 w-4 ${
+                          active ? "text-emerald-400" : "text-ink-subtle"
                         }`}
                       />
                       <span>{item.name}</span>
                     </div>
-                    {isVipLocked && (
-                      <Lock className="h-3 w-3 text-amber-400" />
-                    )}
+                    {isVipLocked ? (
+                      <Lock className="h-3.5 w-3.5 text-amber-400" />
+                    ) : active ? (
+                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                    ) : null}
                   </Link>
                 );
               })}
+
+              <button
+                onClick={() => {
+                  triggerRefresh();
+                  setMobileMenuOpen(false);
+                }}
+                className="mt-1 flex items-center justify-between rounded-lg border border-edge px-3 py-2.5 text-xs font-medium text-ink-muted"
+              >
+                <span>WebSocket stream</span>
+                <span className="flex items-center gap-1.5">
+                  <span
+                    className={`h-1.5 w-1.5 rounded-full ${
+                      isConnected ? "bg-emerald-400" : "animate-pulse bg-amber-400"
+                    }`}
+                  />
+                  <span className={isConnected ? "text-emerald-400" : "text-amber-400"}>
+                    {isConnected ? "Live" : "Syncing"}
+                  </span>
+                </span>
+              </button>
             </div>
           </motion.div>
         )}
@@ -213,7 +244,7 @@ export default function Navbar() {
   return (
     <Suspense
       fallback={
-        <div className="sticky top-0 z-40 h-12 w-full border-b border-[#2B3139] bg-[#0B0E11]/95" />
+        <div className="sticky top-0 z-40 h-14 w-full border-b border-edge bg-canvas/85" />
       }
     >
       <NavbarContent />

@@ -1,33 +1,253 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+/* ──────────────────────────────────────────────────────────────
+   Alpha Terminal Design System
+   Canvas #0B0E11 · Panel #181A20 · Edge #2B3139
+   Ink #EAECEF · Muted #848E9C
+   ────────────────────────────────────────────────────────────── */
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+@theme {
+  /* Surfaces */
+  --color-canvas: #0b0e11;
+  --color-panel: #181a20;
+  --color-panel-2: #1e2329;
+  --color-panel-3: #2b3139;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  /* Borders */
+  --color-edge: #2b3139;
+  --color-edge-strong: #474d57;
+
+  /* Text */
+  --color-ink: #eaecef;
+  --color-ink-muted: #848e9c;
+  --color-ink-subtle: #5e6673;
+
+  /* Motion */
+  --animate-fade-up: fade-up 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-fade-in: fade-in 0.24s ease-out both;
+
+  @keyframes fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      /* "none" (not translateY(0)) so fixed-position children aren't trapped */
+      transform: none;
+    }
+  }
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@theme inline {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo,
+    monospace;
 }
-@keyframes slideIn {
-  from { transform: translateX(100%); }
-  to { transform: translateX(0); }
+
+/* ── Base ─────────────────────────────────────────────────────── */
+
+@layer base {
+  html {
+    color-scheme: dark;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    font-feature-settings: "cv11", "ss01";
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    letter-spacing: -0.012em;
+  }
+
+  /* Numbers in mono never jitter as they tick */
+  .font-mono {
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
+  }
+
+  ::selection {
+    background: rgb(14 203 129 / 0.25);
+    color: #fff;
+  }
+
+  /* Thin, quiet scrollbars */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #2b3139 transparent;
+  }
+  *::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  *::-webkit-scrollbar-thumb {
+    background: #2b3139;
+    border-radius: 9999px;
+    border: 2px solid transparent;
+    background-clip: padding-box;
+  }
+  *::-webkit-scrollbar-thumb:hover {
+    background: #474d57;
+    background-clip: padding-box;
+  }
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  select option {
+    background-color: #1e2329;
+    color: #eaecef;
+  }
+
+  :focus-visible {
+    outline: 2px solid rgb(14 203 129 / 0.55);
+    outline-offset: 2px;
+  }
 }
-.animate-slide-in {
-  animation: slideIn 0.3s ease-out forwards;
+
+/* ── Utilities ────────────────────────────────────────────────── */
+
+/* Standard card surface */
+@utility card {
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--color-edge);
+  background-color: var(--color-panel);
+}
+
+/* Card that reacts on hover */
+@utility card-hover {
+  transition-property: border-color, background-color, transform, box-shadow;
+  transition-duration: 180ms;
+  transition-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+  &:hover {
+    border-color: var(--color-edge-strong);
+    background-color: var(--color-panel-2);
+  }
+}
+
+/* Horizontal scroller with hidden scrollbar (filter strips on mobile) */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Soft edge fade on horizontal scrollers */
+@utility scroll-fade-x {
+  mask-image: linear-gradient(
+    to right,
+    transparent 0,
+    #000 12px,
+    #000 calc(100% - 20px),
+    transparent 100%
+  );
+}
+
+/* ── Range slider (sleek track + flat thumb, no glow) ─────────── */
+/* Usage: <input type="range" className="range-slider" style={{ "--range-pct": "40%" }} /> */
+
+@layer components {
+  .range-slider {
+    --range-accent: #0ecb81;
+    --range-track: #2b3139;
+    -webkit-appearance: none;
+    appearance: none;
+    height: 18px;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  .range-slider:focus {
+    outline: none;
+  }
+
+  .range-slider::-webkit-slider-runnable-track {
+    height: 4px;
+    border-radius: 9999px;
+    background: linear-gradient(
+      to right,
+      var(--range-accent) 0,
+      var(--range-accent) var(--range-pct, 0%),
+      var(--range-track) var(--range-pct, 0%),
+      var(--range-track) 100%
+    );
+  }
+
+  .range-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    height: 14px;
+    width: 14px;
+    margin-top: -5px;
+    border-radius: 9999px;
+    background: #eaecef;
+    border: 3px solid var(--color-panel);
+    box-shadow: 0 0 0 1px var(--range-accent), 0 1px 2px rgb(0 0 0 / 0.4);
+    transition: transform 120ms ease;
+  }
+
+  .range-slider:hover::-webkit-slider-thumb,
+  .range-slider:focus-visible::-webkit-slider-thumb {
+    transform: scale(1.15);
+  }
+
+  .range-slider::-moz-range-track {
+    height: 4px;
+    border-radius: 9999px;
+    background: var(--range-track);
+  }
+
+  .range-slider::-moz-range-progress {
+    height: 4px;
+    border-radius: 9999px;
+    background: var(--range-accent);
+  }
+
+  .range-slider::-moz-range-thumb {
+    height: 10px;
+    width: 10px;
+    border-radius: 9999px;
+    background: #eaecef;
+    border: 3px solid var(--color-panel);
+    box-shadow: 0 0 0 1px var(--range-accent), 0 1px 2px rgb(0 0 0 / 0.4);
+  }
+
+  /* Hide number input spinners for terminal-style inputs */
+  .no-spinner::-webkit-outer-spin-button,
+  .no-spinner::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  .no-spinner {
+    -moz-appearance: textfield;
+    appearance: textfield;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

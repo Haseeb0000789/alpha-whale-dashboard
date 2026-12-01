@@ -3,7 +3,6 @@
 
 import React, { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import Link from "next/link";
-import { motion, AnimatePresence } from "framer-motion";
 import {
   useDashboardSocket,
   resolveApiBase,
@@ -15,15 +14,16 @@ import {
 } from "@/context/DashboardSocketContext";
 import { formatPatternName } from "@/types/types";
 import { AdminPinGate } from "@/components/AccessGates";
+import { useToast } from "@/components/ui/Toast";
 import {
-  CheckCircle2,
-  AlertTriangle,
   ArrowLeft,
   RotateCcw,
   Trash2,
   Loader2,
   Copy,
   Ban,
+  X,
+  ShieldOff,
 } from "lucide-react";
 
 interface VipKeyRecord {
@@ -68,27 +68,26 @@ const TELEGRAM_WALL_PRESETS = [
 function CyanToggle({
   checked,
   onCheckedChange,
+  label,
 }: {
   checked: boolean;
   onCheckedChange: (next: boolean) => void;
+  label?: string;
 }) {
   return (
     <button
       type="button"
       role="switch"
       aria-checked={checked}
+      aria-label={label}
       onClick={() => onCheckedChange(!checked)}
-      className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border p-0.5 transition-colors duration-150 focus:outline-none ${
-        checked
-          ? "border-cyan-500/60 bg-cyan-500/30"
-          : "border-slate-700 bg-slate-800"
+      className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors duration-200 ease-out focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/50 focus-visible:ring-offset-2 focus-visible:ring-offset-panel ${
+        checked ? "bg-emerald-500" : "bg-panel-3 hover:bg-edge-strong"
       }`}
     >
       <span
-        className={`inline-block h-3.5 w-3.5 rounded-full transition-transform duration-150 ${
-          checked
-            ? "translate-x-4 bg-cyan-400"
-            : "translate-x-0 bg-slate-500"
+        className={`pointer-events-none inline-block h-5 w-5 rounded-full bg-white shadow-sm ring-0 transition-transform duration-200 ease-[cubic-bezier(0.3,1.4,0.5,1)] ${
+          checked ? "translate-x-[22px]" : "translate-x-0.5"
         }`}
       />
     </button>
@@ -143,11 +142,7 @@ function ControlCenterContent() {
   const [isWiping, setIsWiping] = useState<boolean>(false);
   const [wipeBanner, setWipeBanner] = useState<string | null>(null);
   const confirmWipeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [toast, setToast] = useState<{
-    message: string;
-    variant: "synced" | "local";
-  } | null>(null);
-  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const { toast } = useToast();
 
   const [vipKeys, setVipKeys] = useState<VipKeyRecord[]>([]);
   const [buyerLabel, setBuyerLabel] = useState<string>("");
@@ -157,16 +152,12 @@ function ControlCenterContent() {
 
   const showToast = useCallback(
     (message: string, variant: "synced" | "local") => {
-      if (toastTimerRef.current) {
-        clearTimeout(toastTimerRef.current);
-      }
-      setToast({ message, variant });
-      toastTimerRef.current = setTimeout(() => {
-        setToast(null);
-        toastTimerRef.current = null;
-      }, 3500);
+      toast(message, {
+        variant: variant === "synced" ? "success" : "warning",
+        title: variant === "synced" ? "Synced" : "Saved locally",
+      });
     },
-    []
+    [toast]
   );
 
   useEffect(() => {
@@ -358,9 +349,6 @@ function ControlCenterContent() {
 
   useEffect(() => {
     return () => {
-      if (toastTimerRef.current) {
-        clearTimeout(toastTimerRef.current);
-      }
       if (confirmWipeTimerRef.current) {
         clearTimeout(confirmWipeTimerRef.current);
       }
@@ -529,23 +517,23 @@ function ControlCenterContent() {
   const activeVipCount = vipKeys.filter((k) => k.status === "active").length;
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-300">
-      <div className="mx-auto max-w-[1360px] px-4 py-6 sm:px-6 pb-20 space-y-6">
+    <div className="min-h-screen text-ink">
+      <div className="mx-auto max-w-[1360px] space-y-4 px-4 pb-28 pt-4 sm:px-6 md:pb-24">
         {/* Top Header */}
-        <header className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800/80 pb-4">
+        <header className="flex flex-wrap items-center justify-between gap-3 pb-1">
           <div className="flex items-center gap-3">
             <Link
               href="/"
-              className="flex h-8 w-8 items-center justify-center rounded-md border border-slate-800 bg-slate-900 text-slate-400 transition hover:border-slate-700 hover:text-white"
+              className="flex h-9 w-9 items-center justify-center rounded-lg border border-edge bg-panel text-ink-muted transition-colors hover:border-edge-strong hover:text-ink"
               title="Back to Dashboard"
             >
               <ArrowLeft className="h-4 w-4" />
             </Link>
             <div>
-              <h1 className="text-lg font-bold text-white">
+              <h1 className="text-lg font-semibold tracking-[-0.02em] text-ink sm:text-xl">
                 Bot Control Center
               </h1>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-ink-muted">
                 Thresholds, strategy filters &amp; alert routing
               </p>
             </div>
@@ -555,7 +543,7 @@ function ControlCenterContent() {
             <button
               type="button"
               onClick={handleResetDefaults}
-              className="inline-flex items-center gap-1.5 rounded-md border border-slate-800 bg-slate-900 px-3 py-2 text-xs font-medium text-slate-300 transition hover:border-slate-700 hover:text-white"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-edge bg-panel px-3 py-2 text-xs font-medium text-ink-muted transition-colors hover:border-edge-strong hover:text-ink"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               <span>Reset (68)</span>
@@ -565,9 +553,16 @@ function ControlCenterContent() {
               type="button"
               onClick={() => handleSaveConfiguration()}
               disabled={isSaving}
-              className="bg-cyan-500 text-black font-semibold rounded-md px-4 py-2 text-xs transition hover:bg-cyan-400 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-4 py-2 text-xs font-semibold text-canvas transition-colors hover:bg-emerald-400 active:scale-[0.98] disabled:opacity-50"
             >
-              {isSaving ? "Saving..." : "Save Configuration"}
+              {isSaving ? (
+                <>
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  <span>Saving…</span>
+                </>
+              ) : (
+                "Save Configuration"
+              )}
             </button>
           </div>
         </header>
@@ -575,17 +570,17 @@ function ControlCenterContent() {
         {/* Main 2-Column Body: 60% / 40% */}
         <form
           onSubmit={handleSaveConfiguration}
-          className="grid grid-cols-1 lg:grid-cols-[60%_40%] gap-6 items-start"
+          className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"
         >
           {/* Left Column (60%): QUANT ENGINE THRESHOLDS & STRATEGY FILTERS */}
-          <div className="space-y-6 min-w-0">
+          <div className="min-w-0 space-y-4">
             {/* QUANT ENGINE THRESHOLDS Card */}
-            <section className="bg-slate-900 border border-slate-800 rounded-lg p-5 space-y-5">
-              <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-                <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                  QUANT ENGINE THRESHOLDS
+            <section className="card space-y-5 p-4 sm:p-5">
+              <div className="flex items-center justify-between border-b border-edge pb-3">
+                <h2 className="text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-muted">
+                  Quant Engine Thresholds
                 </h2>
-                <span className="rounded border border-cyan-500/30 bg-cyan-900/20 px-2 py-0.5 font-mono text-[10px] font-semibold text-cyan-400">
+                <span className="rounded border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-400">
                   LIVE SYNC
                 </span>
               </div>
@@ -593,10 +588,10 @@ function ControlCenterContent() {
               {/* 1. Min 4-Pillar Signal Score (Slider + 4 Segmented Buttons) */}
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <label className="text-sm font-medium text-slate-200">
+                  <label className="text-sm font-medium text-ink">
                     Min 4-Pillar Signal Score
                   </label>
-                  <span className="font-mono text-sm font-bold text-cyan-400">
+                  <span className="font-mono text-sm font-bold text-emerald-400">
                     {formData.min_score} / 100
                   </span>
                 </div>
@@ -610,10 +605,16 @@ function ControlCenterContent() {
                   onChange={(e) =>
                     updateField("min_score", Number(e.target.value))
                   }
-                  className="h-1.5 w-full cursor-pointer appearance-none rounded-lg bg-slate-800 accent-cyan-500"
+                  style={
+                    {
+                      "--range-pct": `${((formData.min_score - 40) / 50) * 100}%`,
+                    } as React.CSSProperties
+                  }
+                  aria-label="Min 4-Pillar Signal Score"
+                  className="range-slider w-full"
                 />
 
-                <div className="grid grid-cols-4 gap-2 text-xs">
+                <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
                   {SCORE_PRESETS.map((preset) => {
                     const active = formData.min_score === preset.value;
                     return (
@@ -621,10 +622,10 @@ function ControlCenterContent() {
                         key={preset.value}
                         type="button"
                         onClick={() => updateField("min_score", preset.value)}
-                        className={`rounded-md border px-2.5 py-1.5 font-mono text-xs font-medium transition ${
+                        className={`rounded-lg border px-2.5 py-1.5 font-mono text-xs font-medium transition-colors ${
                           active
-                            ? "border-cyan-500 bg-cyan-900/20 text-cyan-400"
-                            : "border-slate-700 bg-slate-800/50 text-slate-400 hover:border-slate-600 hover:text-slate-200"
+                            ? "border-emerald-500/50 bg-emerald-500/10 text-emerald-300"
+                            : "border-edge bg-canvas text-ink-muted hover:border-edge-strong hover:text-ink"
                         }`}
                       >
                         {preset.label}
@@ -635,12 +636,12 @@ function ControlCenterContent() {
               </div>
 
               {/* 2. Web Radar Min Bid Wall (4 Segmented Buttons - No Slider) */}
-              <div className="space-y-2 pt-2 border-t border-slate-800/70">
+              <div className="space-y-2 pt-2 border-t border-edge/70">
                 <div className="flex items-center justify-between">
-                  <label className="text-sm font-medium text-slate-200">
+                  <label className="text-sm font-medium text-ink">
                     Web Radar Min Bid Wall
                   </label>
-                  <span className="font-mono text-xs font-semibold text-cyan-400">
+                  <span className="font-mono text-xs font-semibold text-emerald-400">
                     ${formData.min_wall_usd.toLocaleString()}
                   </span>
                 </div>
@@ -655,10 +656,10 @@ function ControlCenterContent() {
                         onClick={() =>
                           updateField("min_wall_usd", preset.value)
                         }
-                        className={`rounded-md border px-3 py-2 font-mono text-xs font-semibold transition ${
+                        className={`rounded-lg border px-3 py-2 font-mono text-xs font-semibold transition-colors ${
                           active
-                            ? "border-cyan-500 bg-cyan-900/20 text-cyan-400"
-                            : "border-slate-700 bg-slate-800/50 text-slate-400 hover:border-slate-600 hover:text-slate-200"
+                            ? "border-emerald-500/50 bg-emerald-500/10 text-emerald-300"
+                            : "border-edge bg-canvas text-ink-muted hover:border-edge-strong hover:text-ink"
                         }`}
                       >
                         {preset.label}
@@ -669,12 +670,12 @@ function ControlCenterContent() {
               </div>
 
               {/* 3. Max Bid Wall Distance (3 Segmented Buttons - No Slider) */}
-              <div className="space-y-2 pt-2 border-t border-slate-800/70">
+              <div className="space-y-2 pt-2 border-t border-edge/70">
                 <div className="flex items-center justify-between">
-                  <label className="text-sm font-medium text-slate-200">
+                  <label className="text-sm font-medium text-ink">
                     Max Bid Wall Distance
                   </label>
-                  <span className="font-mono text-xs font-semibold text-cyan-400">
+                  <span className="font-mono text-xs font-semibold text-emerald-400">
                     -{wallDistanceVal.toFixed(1)}%
                   </span>
                 </div>
@@ -694,10 +695,10 @@ function ControlCenterContent() {
                             proximity_pct: preset.value,
                           }));
                         }}
-                        className={`rounded-md border px-3 py-2 font-mono text-xs font-semibold transition ${
+                        className={`rounded-lg border px-3 py-2 font-mono text-xs font-semibold transition-colors ${
                           active
-                            ? "border-cyan-500 bg-cyan-900/20 text-cyan-400"
-                            : "border-slate-700 bg-slate-800/50 text-slate-400 hover:border-slate-600 hover:text-slate-200"
+                            ? "border-emerald-500/50 bg-emerald-500/10 text-emerald-300"
+                            : "border-edge bg-canvas text-ink-muted hover:border-edge-strong hover:text-ink"
                         }`}
                       >
                         {preset.label}
@@ -708,13 +709,14 @@ function ControlCenterContent() {
               </div>
 
               {/* 4. Telegram Wall Alerts & Min Whale Wall */}
-              <div className="space-y-3 pt-2 border-t border-slate-800/70">
+              <div className="space-y-3 pt-2 border-t border-edge/70">
                 <div className="flex items-center justify-between">
-                  <span className="text-sm font-medium text-slate-200">
+                  <span className="text-sm font-medium text-ink">
                     Telegram Wall Alerts (85+ Score Bundled Digest)
                   </span>
                   <CyanToggle
                     checked={Boolean(formData.telegram_wall_alerts_enabled)}
+                    label="Telegram Wall Alerts"
                     onCheckedChange={(next) =>
                       updateField("telegram_wall_alerts_enabled", next)
                     }
@@ -723,10 +725,10 @@ function ControlCenterContent() {
 
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <label className="text-xs text-slate-400">
+                    <label className="text-xs text-ink-muted">
                       Telegram Min Whale Wall
                     </label>
-                    <span className="font-mono text-xs font-semibold text-cyan-400">
+                    <span className="font-mono text-xs font-semibold text-emerald-400">
                       ${telegramMinWallVal.toLocaleString()}
                     </span>
                   </div>
@@ -740,10 +742,10 @@ function ControlCenterContent() {
                           onClick={() =>
                             updateField("telegram_min_wall_usd", preset.value)
                           }
-                          className={`rounded-md border px-3 py-1.5 font-mono text-xs font-semibold transition ${
+                          className={`rounded-lg border px-3 py-1.5 font-mono text-xs font-semibold transition-colors ${
                             active
-                              ? "border-cyan-500 bg-cyan-900/20 text-cyan-400"
-                              : "border-slate-700 bg-slate-800/50 text-slate-400 hover:border-slate-600 hover:text-slate-200"
+                              ? "border-emerald-500/50 bg-emerald-500/10 text-emerald-300"
+                              : "border-edge bg-canvas text-ink-muted hover:border-edge-strong hover:text-ink"
                           }`}
                         >
                           {preset.label}
@@ -756,15 +758,15 @@ function ControlCenterContent() {
             </section>
 
             {/* ACTIVE STRATEGY FILTERS Card */}
-            <section className="bg-slate-900 border border-slate-800 rounded-lg p-5 space-y-4">
-              <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-                <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                  ACTIVE STRATEGY FILTERS
+            <section className="card space-y-4 p-4 sm:p-5">
+              <div className="flex items-center justify-between border-b border-edge pb-3">
+                <h2 className="text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-muted">
+                  Active Strategy Filters
                 </h2>
                 <button
                   type="button"
                   onClick={handleEnableAllStrategies}
-                  className="rounded border border-cyan-500/40 bg-cyan-900/20 px-2.5 py-1 text-xs font-medium text-cyan-400 transition hover:bg-cyan-900/30"
+                  className="rounded border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-400 transition-colors hover:bg-emerald-500/15"
                 >
                   Enable All
                 </button>
@@ -773,8 +775,8 @@ function ControlCenterContent() {
               {/* Timeframes */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="text-slate-400">Enabled Timeframes</span>
-                  <span className="font-mono text-slate-400">
+                  <span className="text-ink-muted">Enabled Timeframes</span>
+                  <span className="font-mono text-ink-muted">
                     {formData.enabled_timeframes.length}/{ALL_TIMEFRAMES.length}
                   </span>
                 </div>
@@ -786,10 +788,10 @@ function ControlCenterContent() {
                         key={tf}
                         type="button"
                         onClick={() => handleToggleTimeframe(tf)}
-                        className={`rounded-md border px-3 py-1.5 font-mono text-xs font-semibold uppercase transition ${
+                        className={`rounded-lg border px-3 py-1.5 font-mono text-xs font-semibold uppercase transition-colors ${
                           active
-                            ? "border-cyan-500 bg-cyan-900/20 text-cyan-400"
-                            : "border-slate-700 bg-slate-800/50 text-slate-400 hover:border-slate-600 hover:text-slate-200"
+                            ? "border-emerald-500/50 bg-emerald-500/10 text-emerald-300"
+                            : "border-edge bg-canvas text-ink-muted hover:border-edge-strong hover:text-ink"
                         }`}
                       >
                         {tf}
@@ -800,12 +802,12 @@ function ControlCenterContent() {
               </div>
 
               {/* Chart & Quant Patterns */}
-              <div className="space-y-2 pt-2 border-t border-slate-800/70">
+              <div className="space-y-2 pt-2 border-t border-edge/70">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="text-slate-400">
+                  <span className="text-ink-muted">
                     Enabled Chart &amp; Quant Patterns
                   </span>
-                  <span className="font-mono text-slate-400">
+                  <span className="font-mono text-ink-muted">
                     {formData.enabled_patterns.length}/{ALL_PATTERNS.length}
                   </span>
                 </div>
@@ -817,10 +819,10 @@ function ControlCenterContent() {
                         key={pattern}
                         type="button"
                         onClick={() => handleTogglePattern(pattern)}
-                        className={`truncate rounded-md border px-2.5 py-1.5 text-left text-xs font-medium transition ${
+                        className={`truncate rounded-lg border px-2.5 py-1.5 text-left text-xs font-medium transition-colors ${
                           active
-                            ? "border-cyan-500 bg-cyan-900/20 text-cyan-400"
-                            : "border-slate-700 bg-slate-800/50 text-slate-400 hover:border-slate-600 hover:text-slate-200"
+                            ? "border-emerald-500/50 bg-emerald-500/10 text-emerald-300"
+                            : "border-edge bg-canvas text-ink-muted hover:border-edge-strong hover:text-ink"
                         }`}
                       >
                         {formatPatternName(pattern)}
@@ -833,14 +835,14 @@ function ControlCenterContent() {
           </div>
 
           {/* Right Column (40%): TOKEN BLACKLIST, VIP KEY GENERATOR, GUARDS & PACING */}
-          <div className="space-y-6 min-w-0 lg:pr-6">
+          <div className="min-w-0 space-y-4">
             {/* TOKEN BLACKLIST Card */}
-            <section className="bg-slate-900 border border-slate-800 rounded-lg p-5 space-y-3.5">
-              <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-                <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                  TOKEN BLACKLIST
+            <section className="card space-y-3.5 p-4 sm:p-5">
+              <div className="flex items-center justify-between border-b border-edge pb-3">
+                <h2 className="text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-muted">
+                  Token Blacklist
                 </h2>
-                <span className="rounded border border-slate-700 bg-slate-800/80 px-2 py-0.5 font-mono text-[11px] text-slate-300">
+                <span className="rounded border border-edge bg-panel-2 px-2 py-0.5 font-mono text-[11px] text-ink">
                   {blacklistedSymbols.length} blocked
                 </span>
               </div>
@@ -857,36 +859,39 @@ function ControlCenterContent() {
                     }
                   }}
                   placeholder="Symbol (e.g. FARTCOIN, PEPE)"
-                  className="bg-slate-950 border border-slate-800 flex-grow rounded-md px-3 py-1.5 font-mono text-xs text-slate-200 placeholder:text-slate-600 focus:border-cyan-500 focus:outline-none"
+                  className="bg-canvas border border-edge flex-grow rounded-lg px-3 py-1.5 font-mono text-xs text-ink placeholder:text-ink-subtle focus:border-emerald-500/60 focus:outline-none"
                 />
                 <button
                   type="button"
                   disabled={isUpdatingBlacklist || !blacklistInput.trim()}
                   onClick={() => handleBlacklistAction(blacklistInput, "add")}
-                  className="rounded-md border border-slate-700 bg-slate-800 px-3.5 py-1.5 text-xs font-semibold text-slate-200 transition hover:border-slate-600 hover:bg-slate-700 disabled:opacity-40"
+                  className="rounded-lg border border-edge bg-panel-2 px-3.5 py-1.5 text-xs font-semibold text-ink transition-colors hover:border-edge-strong hover:bg-panel-3 disabled:opacity-40"
                 >
                   Add
                 </button>
               </div>
 
               {blacklistedSymbols.length === 0 ? (
-                <p className="text-xs text-slate-500">No tokens blocked.</p>
+                <div className="flex items-center gap-2 rounded-lg border border-dashed border-edge px-3 py-3 text-xs text-ink-subtle">
+                  <ShieldOff className="h-3.5 w-3.5" />
+                  <span>No tokens blocked — every symbol is eligible.</span>
+                </div>
               ) : (
                 <div className="flex flex-wrap gap-1.5 pt-1">
                   {blacklistedSymbols.map((sym) => (
                     <span
                       key={sym}
-                      className="border border-slate-700 bg-slate-800/40 rounded px-2 py-1 flex items-center gap-1.5 text-xs font-mono text-slate-200"
+                      className="border border-edge bg-panel-2 rounded px-2 py-1 flex items-center gap-1.5 text-xs font-mono text-ink"
                     >
                       <span>{sym}</span>
                       <button
                         type="button"
                         disabled={isUpdatingBlacklist}
                         onClick={() => handleBlacklistAction(sym, "remove")}
-                        className="text-slate-400 hover:text-rose-400"
+                        className="text-ink-muted hover:text-rose-400"
                         title={`Remove ${sym}`}
                       >
-                        ×
+                        <X className="h-3 w-3" />
                       </button>
                     </span>
                   ))}
@@ -895,12 +900,12 @@ function ControlCenterContent() {
             </section>
 
             {/* VIP KEY GENERATOR Card */}
-            <section className="bg-slate-900 border border-slate-800 rounded-lg p-5 space-y-3.5">
-              <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-                <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                  VIP KEY GENERATOR
+            <section className="card space-y-3.5 p-4 sm:p-5">
+              <div className="flex items-center justify-between border-b border-edge pb-3">
+                <h2 className="text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-muted">
+                  VIP Key Generator
                 </h2>
-                <span className="rounded border border-cyan-500/30 bg-cyan-900/20 px-2 py-0.5 font-mono text-[11px] text-cyan-400">
+                <span className="rounded border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[11px] text-emerald-400">
                   {activeVipCount} active
                 </span>
               </div>
@@ -910,7 +915,7 @@ function ControlCenterContent() {
                 value={buyerLabel}
                 onChange={(e) => setBuyerLabel(e.target.value)}
                 placeholder="Buyer name / Telegram @ (optional)"
-                className="w-full rounded-md border border-slate-800 bg-slate-950 px-3 py-2 text-xs text-slate-200 placeholder:text-slate-600 focus:border-cyan-500 focus:outline-none"
+                className="w-full rounded-lg border border-edge bg-canvas px-3 py-2 text-xs text-ink placeholder:text-ink-subtle focus:border-emerald-500/60 focus:outline-none"
               />
 
               <div className="grid grid-cols-2 gap-2">
@@ -918,7 +923,7 @@ function ControlCenterContent() {
                   type="button"
                   disabled={isGeneratingKey}
                   onClick={() => handleGenerateVipKey("7d_trial")}
-                  className="rounded-md border border-slate-700 bg-slate-800/50 px-3 py-2 text-xs font-semibold text-slate-200 transition hover:border-slate-600 hover:bg-slate-800 disabled:opacity-50"
+                  className="rounded-lg border border-edge bg-panel-2 px-3 py-2 text-xs font-semibold text-ink transition-colors hover:border-edge-strong hover:bg-panel-3 disabled:opacity-50"
                 >
                   7-Day - $5
                 </button>
@@ -927,16 +932,16 @@ function ControlCenterContent() {
                   type="button"
                   disabled={isGeneratingKey}
                   onClick={() => handleGenerateVipKey("30d_monthly")}
-                  className="rounded-md border border-cyan-500/50 bg-cyan-900/20 px-3 py-2 text-xs font-semibold text-cyan-400 transition hover:bg-cyan-900/30 disabled:opacity-50"
+                  className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-xs font-semibold text-emerald-400 transition-colors hover:bg-emerald-500/15 disabled:opacity-50"
                 >
                   30-Day - $15
                 </button>
               </div>
 
               {newlyGeneratedKey && (
-                <div className="rounded-md border border-cyan-500/40 bg-cyan-950/30 p-3 space-y-2">
+                <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/[0.06] p-3 space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="font-mono text-xs font-bold text-white">
+                    <span className="font-mono text-xs font-bold text-ink">
                       {newlyGeneratedKey.key_code}
                     </span>
                     <button
@@ -944,7 +949,7 @@ function ControlCenterContent() {
                       onClick={() =>
                         handleCopyWelcomeMessage(newlyGeneratedKey)
                       }
-                      className="inline-flex items-center gap-1 rounded bg-cyan-500 px-2 py-0.5 text-[11px] font-semibold text-black hover:bg-cyan-400"
+                      className="inline-flex items-center gap-1 rounded bg-emerald-500 px-2 py-0.5 text-[11px] font-semibold text-canvas hover:bg-emerald-400"
                     >
                       <Copy className="h-3 w-3" />
                       <span>Copy Welcome</span>
@@ -960,13 +965,13 @@ function ControlCenterContent() {
                     return (
                       <div
                         key={k.id}
-                        className="flex items-center justify-between gap-2 rounded border border-slate-800 bg-slate-950/70 px-2.5 py-1.5 text-xs"
+                        className="flex items-center justify-between gap-2 rounded border border-edge bg-canvas/60 px-2.5 py-1.5 text-xs"
                       >
                         <div className="min-w-0 truncate">
-                          <span className="font-mono font-semibold text-slate-200">
+                          <span className="font-mono font-semibold text-ink">
                             {k.key_code}
                           </span>
-                          <span className="ml-2 text-[11px] text-slate-500">
+                          <span className="ml-2 text-[11px] text-ink-subtle">
                             {k.label ? `${k.label} · ` : ""}
                             {k.status === "active"
                               ? `${daysLeft}d`
@@ -977,14 +982,14 @@ function ControlCenterContent() {
                           <button
                             type="button"
                             onClick={() => handleCopyWelcomeMessage(k)}
-                            className="rounded border border-slate-800 bg-slate-900 px-1.5 py-0.5 text-[10px] text-slate-300 hover:text-white"
+                            className="rounded border border-edge bg-panel-2 px-1.5 py-0.5 text-[10px] text-ink hover:text-ink"
                           >
                             Copy
                           </button>
                           <button
                             type="button"
                             onClick={() => handleCopyRawKey(k.key_code)}
-                            className="rounded border border-slate-800 bg-slate-900 px-1.5 py-0.5 font-mono text-[10px] text-slate-400 hover:text-white"
+                            className="rounded border border-edge bg-panel-2 px-1.5 py-0.5 font-mono text-[10px] text-ink-muted hover:text-ink"
                           >
                             Key
                           </button>
@@ -994,7 +999,7 @@ function ControlCenterContent() {
                               onClick={() =>
                                 handleRevokeVipKey(k.id, k.key_code)
                               }
-                              className="rounded border border-rose-900/50 bg-rose-950/30 px-1.5 py-0.5 text-[10px] text-rose-400 hover:bg-rose-900/40"
+                              className="rounded border border-rose-500/25 bg-rose-500/10 px-1.5 py-0.5 text-[10px] text-rose-400 hover:bg-rose-500/20"
                             >
                               <Ban className="h-2.5 w-2.5" />
                             </button>
@@ -1008,30 +1013,32 @@ function ControlCenterContent() {
             </section>
 
             {/* STRATEGY GUARDS & ALERT PACING Card */}
-            <section className="bg-slate-900 border border-slate-800 rounded-lg p-5 space-y-4">
-              <div className="border-b border-slate-800 pb-3">
-                <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                  STRATEGY GUARDS &amp; PACING
+            <section className="card space-y-4 p-4 sm:p-5">
+              <div className="border-b border-edge pb-3">
+                <h2 className="text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-muted">
+                  Strategy Guards &amp; Pacing
                 </h2>
               </div>
 
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="text-slate-200">
+                  <span className="text-ink">
                     Smart Money Concepts (BoS &amp; OB)
                   </span>
                   <CyanToggle
                     checked={Boolean(formData.enable_smc)}
+                    label="Smart Money Concepts"
                     onCheckedChange={(next) => updateField("enable_smc", next)}
                   />
                 </div>
 
                 <div className="flex items-center justify-between text-xs">
-                  <span className="text-slate-200">
+                  <span className="text-ink">
                     Anti-Spoof &amp; Dead-Cat Filter
                   </span>
                   <CyanToggle
                     checked={Boolean(formData.enable_dead_cat)}
+                    label="Anti-Spoof & Dead-Cat Filter"
                     onCheckedChange={(next) =>
                       updateField("enable_dead_cat", next)
                     }
@@ -1039,11 +1046,12 @@ function ControlCenterContent() {
                 </div>
 
                 <div className="flex items-center justify-between text-xs">
-                  <span className="text-slate-200">
+                  <span className="text-ink">
                     Over-Extension Guard (&gt;5%)
                   </span>
                   <CyanToggle
                     checked={Boolean(formData.enable_extension_penalty)}
+                    label="Over-Extension Guard"
                     onCheckedChange={(next) =>
                       updateField("enable_extension_penalty", next)
                     }
@@ -1051,11 +1059,12 @@ function ControlCenterContent() {
                 </div>
 
                 <div className="flex items-center justify-between text-xs">
-                  <span className="text-slate-200">
+                  <span className="text-ink">
                     Terminal Audio Sonar Ping
                   </span>
                   <CyanToggle
                     checked={Boolean(formData.enable_audio)}
+                    label="Terminal Audio Sonar Ping"
                     onCheckedChange={(next) =>
                       updateField("enable_audio", next)
                     }
@@ -1064,12 +1073,12 @@ function ControlCenterContent() {
               </div>
 
               {/* Cooldowns */}
-              <div className="grid grid-cols-3 gap-2 pt-3 border-t border-slate-800/70">
+              <div className="grid grid-cols-3 gap-2 pt-3 border-t border-edge/70">
                 <div>
-                  <label className="block text-[11px] text-slate-400">
+                  <label className="block text-[11px] text-ink-muted">
                     Signal Cooldown
                   </label>
-                  <div className="mt-1 flex items-center rounded border border-slate-800 bg-slate-950 px-2 py-1">
+                  <div className="mt-1 flex items-center rounded-lg border border-edge bg-canvas px-2.5 py-1.5 transition-colors focus-within:border-emerald-500/60">
                     <input
                       type="number"
                       min={5}
@@ -1078,19 +1087,19 @@ function ControlCenterContent() {
                       onChange={(e) =>
                         updateField("cooldown_minutes", Number(e.target.value))
                       }
-                      className="w-full bg-transparent font-mono text-xs font-semibold text-slate-200 focus:outline-none"
+                      className="no-spinner w-full bg-transparent font-mono text-xs font-semibold text-ink focus:outline-none"
                     />
-                    <span className="font-mono text-[10px] text-slate-500">
+                    <span className="font-mono text-[10px] text-ink-subtle">
                       m
                     </span>
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-[11px] text-slate-400">
+                  <label className="block text-[11px] text-ink-muted">
                     Wall Cooldown
                   </label>
-                  <div className="mt-1 flex items-center rounded border border-slate-800 bg-slate-950 px-2 py-1">
+                  <div className="mt-1 flex items-center rounded-lg border border-edge bg-canvas px-2.5 py-1.5 transition-colors focus-within:border-emerald-500/60">
                     <input
                       type="number"
                       min={5}
@@ -1102,19 +1111,19 @@ function ControlCenterContent() {
                           Number(e.target.value)
                         )
                       }
-                      className="w-full bg-transparent font-mono text-xs font-semibold text-slate-200 focus:outline-none"
+                      className="no-spinner w-full bg-transparent font-mono text-xs font-semibold text-ink focus:outline-none"
                     />
-                    <span className="font-mono text-[10px] text-slate-500">
+                    <span className="font-mono text-[10px] text-ink-subtle">
                       m
                     </span>
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-[11px] text-slate-400">
+                  <label className="block text-[11px] text-ink-muted">
                     Max / Cycle
                   </label>
-                  <div className="mt-1 flex items-center rounded border border-slate-800 bg-slate-950 px-2 py-1">
+                  <div className="mt-1 flex items-center rounded-lg border border-edge bg-canvas px-2.5 py-1.5 transition-colors focus-within:border-emerald-500/60">
                     <input
                       type="number"
                       min={1}
@@ -1126,25 +1135,25 @@ function ControlCenterContent() {
                           Number(e.target.value)
                         )
                       }
-                      className="w-full bg-transparent font-mono text-xs font-semibold text-slate-200 focus:outline-none"
+                      className="no-spinner w-full bg-transparent font-mono text-xs font-semibold text-ink focus:outline-none"
                     />
                   </div>
                 </div>
               </div>
 
               {/* Telemetry Reset */}
-              <div className="pt-3 border-t border-slate-800/70 space-y-2">
+              <div className="pt-3 border-t border-edge/70 space-y-2">
                 {wipeBanner && (
-                  <p className="text-xs text-cyan-400">{wipeBanner}</p>
+                  <p className="text-xs text-emerald-400">{wipeBanner}</p>
                 )}
                 <button
                   type="button"
                   onClick={handleResetTelemetryClick}
                   disabled={isWiping}
-                  className={`flex w-full items-center justify-center gap-1.5 rounded-md border px-3 py-2 text-xs font-semibold transition disabled:opacity-50 ${
+                  className={`flex w-full items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors disabled:opacity-50 ${
                     confirmWipe
-                      ? "border-amber-500 bg-amber-500 text-black"
-                      : "border-rose-900/50 bg-rose-950/20 text-rose-400 hover:bg-rose-950/40"
+                      ? "border-amber-400 bg-amber-400 text-canvas"
+                      : "border-rose-500/25 bg-rose-500/[0.06] text-rose-400 hover:bg-rose-500/15"
                   }`}
                 >
                   {isWiping ? (
@@ -1166,28 +1175,6 @@ function ControlCenterContent() {
           </div>
         </form>
 
-        {/* Save Confirmation Toast */}
-        <AnimatePresence>
-          {toast && (
-            <motion.div
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 12 }}
-              className={`fixed bottom-5 right-5 z-50 flex items-center gap-2 rounded-lg border bg-slate-900 px-3.5 py-2.5 text-xs font-semibold shadow-xl ${
-                toast.variant === "synced"
-                  ? "border-cyan-500/40 text-cyan-300"
-                  : "border-amber-500/40 text-amber-300"
-              }`}
-            >
-              {toast.variant === "synced" ? (
-                <CheckCircle2 className="h-4 w-4 text-cyan-400" />
-              ) : (
-                <AlertTriangle className="h-4 w-4 text-amber-400" />
-              )}
-              <span>{toast.message}</span>
-            </motion.div>
-          )}
-        </AnimatePresence>
       </div>
     </div>
   );

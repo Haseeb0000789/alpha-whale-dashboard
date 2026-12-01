@@ -46,20 +46,39 @@ export default function DashboardOverviewPage() {
   }, [walls, signals, spotSignals, stats]);
 
   return (
-    <main className="mx-auto max-w-[1600px] space-y-3.5 px-4 py-3.5 sm:px-6 pb-32 md:pb-24">
+    <main className="mx-auto max-w-[1600px] space-y-3 px-4 pb-28 pt-4 sm:px-6 md:pb-24">
+      {/* Page heading */}
+      <div className="flex flex-wrap items-end justify-between gap-2 pb-1">
+        <div>
+          <h1 className="text-lg font-semibold tracking-[-0.02em] text-ink sm:text-xl">
+            Market Overview
+          </h1>
+          <p className="mt-0.5 text-xs text-ink-muted">
+            7-day performance of the 4-Pillar signal engine &amp; L2 wall radar
+          </p>
+        </div>
+        <span className="hidden items-center gap-1.5 rounded-md border border-edge bg-panel px-2 py-1 font-mono text-[11px] text-ink-muted sm:inline-flex">
+          <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+          {activeCoinsCount} assets tracked
+        </span>
+      </div>
+
       {/* Freemium VIP Call-To-Action Banner for Unauthenticated Visitors */}
       {!authRole && (
         <Link
           href="/signals"
-          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-500/30 bg-[#121418] px-4 py-2.5 text-xs transition hover:border-amber-500/50"
+          className="group flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/20 bg-gradient-to-r from-amber-500/[0.07] via-panel to-panel px-4 py-3 text-xs transition-colors hover:border-amber-500/40"
         >
-          <div className="flex items-center gap-2 text-slate-200">
-            <Lock className="h-3.5 w-3.5 shrink-0 text-amber-400" />
-            <span className="font-semibold">
-              🔒 Live Signals &amp; L2 Whale Walls are VIP-only — Unlock Access
+          <div className="flex items-center gap-2.5 text-ink">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-amber-400/10">
+              <Lock className="h-3.5 w-3.5 text-amber-400" />
+            </span>
+            <span className="font-medium">
+              Live Signals &amp; L2 Whale Walls are VIP-only
+              <span className="hidden text-ink-muted sm:inline"> — unlock real-time access</span>
             </span>
           </div>
-          <span className="inline-flex items-center gap-1 rounded border border-amber-500/30 bg-amber-500/10 px-2.5 py-0.5 font-mono text-[11px] font-bold text-amber-300">
+          <span className="inline-flex items-center gap-1 rounded-lg bg-amber-400 px-3 py-1.5 text-[11px] font-semibold text-canvas transition-colors group-hover:bg-amber-300">
             <span>Enter VIP Key</span>
             <ArrowUpRight className="h-3 w-3" />
           </span>
@@ -79,58 +98,53 @@ export default function DashboardOverviewPage() {
         isLoading={isInitialLoading}
       />
 
-      <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
-        <Link
-          href="/signals"
-          className="group flex items-center justify-between rounded-xl border border-[#2B3139] bg-[#121418] px-4 py-3 transition-all hover:border-slate-600"
-        >
-          <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-[#1E2329] text-emerald-400">
-              <Zap className="h-4 w-4" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h3 className="text-xs font-bold text-white group-hover:text-slate-200 sm:text-sm">
-                  Open 4-Pillar Signals Grid
-                </h3>
-                <span className="rounded border border-white/10 bg-white/5 px-2 py-0.5 font-mono text-[10px] font-bold text-slate-300">
-                  {authRole
-                    ? `${signals.length + spotSignals.length} Active`
-                    : "VIP Locked"}
-                </span>
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+        {[
+          {
+            href: "/signals",
+            Icon: Zap,
+            title: "4-Pillar Signals Grid",
+            badge: authRole
+              ? `${signals.length + spotSignals.length} active`
+              : "VIP",
+            desc: "Instant navigation powered by the live WebSocket stream",
+          },
+          {
+            href: "/walls",
+            Icon: Shield,
+            title: "Live Bid Walls Radar",
+            badge: authRole ? `${walls.length} live` : "VIP",
+            desc: "Real-time L2 whale clusters & order book depth imbalance",
+          },
+        ].map(({ href, Icon, title, badge, desc }) => (
+          <Link
+            key={href}
+            href={href}
+            className="group card card-hover flex items-center justify-between gap-3 px-4 py-3.5 hover:-translate-y-0.5"
+          >
+            <div className="flex min-w-0 items-center gap-3">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-400/10 text-emerald-400">
+                <Icon className="h-4 w-4" />
               </div>
-              <p className="text-[11px] text-slate-400">
-                Instant 0ms navigation powered by live WebSocket stream
-              </p>
-            </div>
-          </div>
-          <ArrowUpRight className="h-4 w-4 text-slate-400 group-hover:text-white" />
-        </Link>
-
-        <Link
-          href="/walls"
-          className="group flex items-center justify-between rounded-xl border border-[#2B3139] bg-[#121418] px-4 py-3 transition-all hover:border-slate-600"
-        >
-          <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-[#1E2329] text-emerald-400">
-              <Shield className="h-4 w-4" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h3 className="text-xs font-bold text-white group-hover:text-slate-200 sm:text-sm">
-                  Open Live Bid Walls Radar
-                </h3>
-                <span className="rounded border border-white/10 bg-white/5 px-2 py-0.5 font-mono text-[10px] font-bold text-slate-300">
-                  {authRole ? `${walls.length} Live Walls` : "VIP Locked"}
-                </span>
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <h3 className="truncate text-sm font-semibold text-ink">{title}</h3>
+                  <span
+                    className={`shrink-0 rounded px-1.5 py-0.5 font-mono text-[10px] font-medium ${
+                      authRole
+                        ? "bg-panel-3 text-ink-muted"
+                        : "bg-amber-400/10 text-amber-300"
+                    }`}
+                  >
+                    {badge}
+                  </span>
+                </div>
+                <p className="mt-0.5 truncate text-xs text-ink-muted">{desc}</p>
               </div>
-              <p className="text-[11px] text-slate-400">
-                Real-time L2 whale clusters &amp; order book depth imbalance
-              </p>
             </div>
-          </div>
-          <ArrowUpRight className="h-4 w-4 text-slate-400 group-hover:text-white" />
-        </Link>
+            <ArrowUpRight className="h-4 w-4 shrink-0 text-ink-subtle transition-all group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-ink" />
+          </Link>
+        ))}
       </div>
     </main>
   );

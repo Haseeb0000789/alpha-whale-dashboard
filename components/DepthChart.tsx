@@ -13,6 +13,7 @@ import {
 } from "recharts";
 import { DepthPoint, formatCryptoPrice } from "@/types/types";
 import { Layers, ShieldCheck, Scale, AlertTriangle } from "lucide-react";
+import { EmptyState } from "@/components/ui/EmptyState";
 
 interface DepthChartProps {
   symbol: string;
@@ -22,6 +23,8 @@ interface DepthChartProps {
   depthData?: DepthPoint[];
   bidAskRatio?: number | null;
   height?: number;
+  /** Optional element rendered at the right of the header (e.g. close button) */
+  headerRight?: React.ReactNode;
 }
 
 // Fallback L2 Order Book cumulative depth curve when live API book hasn't arrived yet
@@ -86,6 +89,7 @@ export default function DepthChart({
   depthData,
   bidAskRatio: externalBidAskRatio,
   height = 210,
+  headerRight,
 }: DepthChartProps) {
   const cleanSym = (symbol || "").trim().toUpperCase();
 
@@ -143,14 +147,14 @@ export default function DepthChart({
 
   if (!cleanSym) {
     return (
-      <div className="flex flex-col items-center justify-center rounded-2xl border border-slate-700/50 bg-slate-800/40 p-6 text-center backdrop-blur-xl" style={{ minHeight: height + 65 }}>
-        <Layers className="mb-2 h-7 w-7 text-slate-500 opacity-50" />
-        <p className="text-xs font-bold text-slate-300">
-          No Active Whale Wall Selected
-        </p>
-        <p className="mt-1 text-[11px] text-slate-500">
-          Adjust filters or wait for the scanner to detect a live L2 bid cluster.
-        </p>
+      <div className="card flex items-center justify-center" style={{ minHeight: height + 65 }}>
+        <EmptyState
+          bare
+          compact
+          icon={Layers}
+          title="No Active Whale Wall Selected"
+          description="Adjust filters or wait for the scanner to detect a live L2 bid cluster."
+        />
       </div>
     );
   }
@@ -158,116 +162,148 @@ export default function DepthChart({
   const regimeBadge =
     computedRatio >= 1.3
       ? {
-          label: `${computedRatio.toFixed(2)}x Bid/Ask Imbalance (Ask Vacuum)`,
-          cls: "border-emerald-500/30 bg-emerald-500/15 text-emerald-300",
+          label: `${computedRatio.toFixed(2)}x Bid/Ask`,
+          sub: "Ask vacuum",
+          cls: "bg-emerald-400/10 text-emerald-400",
           Icon: ShieldCheck,
-          iconCls: "text-emerald-400",
         }
       : computedRatio >= 0.95
       ? {
-          label: `${computedRatio.toFixed(2)}x Bid/Ask Ratio (Balanced Book)`,
-          cls: "border-cyan-500/30 bg-cyan-500/15 text-cyan-300",
+          label: `${computedRatio.toFixed(2)}x Bid/Ask`,
+          sub: "Balanced book",
+          cls: "bg-cyan-400/10 text-cyan-300",
           Icon: Scale,
-          iconCls: "text-cyan-400",
         }
       : {
-          label: `${computedRatio.toFixed(2)}x Bid/Ask Ratio (Overhead Ask Supply)`,
-          cls: "border-amber-500/30 bg-amber-500/15 text-amber-300",
+          label: `${computedRatio.toFixed(2)}x Bid/Ask`,
+          sub: "Overhead supply",
+          cls: "bg-amber-400/10 text-amber-300",
           Icon: AlertTriangle,
-          iconCls: "text-amber-400",
         };
 
   const BadgeIcon = regimeBadge.Icon;
+  const gradId = `depth-${cleanSym.replace(/[^A-Z0-9]/g, "")}`;
 
   return (
-    <div className="rounded-2xl border border-slate-700/50 bg-slate-800/40 p-4 backdrop-blur-xl">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <Layers className="h-4 w-4 text-emerald-400" />
-          <div>
-            <h3 className="text-xs font-bold uppercase tracking-wider text-white">
-              {cleanSym} L2 Order Book Depth (±3.5%)
+    <div className="card p-4">
+      <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
+        <div className="flex min-w-0 items-start gap-2.5">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-400/10 text-emerald-400">
+            <Layers className="h-4 w-4" />
+          </div>
+          <div className="min-w-0">
+            <h3 className="truncate text-sm font-semibold tracking-tight text-ink">
+              {cleanSym} Order Book Depth
+              <span className="ml-1.5 font-mono text-[11px] font-normal text-ink-subtle">
+                ±3.5%
+              </span>
             </h3>
-            <p className="text-[10px] text-slate-400">
-              Green = Cumulative Bid Support • Red = Overhead Ask Resistance
-            </p>
+            <div className="mt-0.5 flex items-center gap-3 text-[11px] text-ink-muted">
+              <span className="inline-flex items-center gap-1">
+                <span className="h-2 w-2 rounded-sm bg-emerald-400" /> Bids
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <span className="h-2 w-2 rounded-sm bg-rose-400" /> Asks
+              </span>
+            </div>
           </div>
         </div>
 
-        <span
-          className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-bold ${regimeBadge.cls}`}
-        >
-          <BadgeIcon className={`h-3.5 w-3.5 ${regimeBadge.iconCls}`} />
-          {regimeBadge.label}
-        </span>
+        <div className="flex items-center gap-1.5">
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-md px-2 py-1 font-mono text-[11px] font-medium ${regimeBadge.cls}`}
+          >
+            <BadgeIcon className="h-3.5 w-3.5" />
+            {regimeBadge.label}
+            <span className="hidden font-sans opacity-70 sm:inline">
+              · {regimeBadge.sub}
+            </span>
+          </span>
+          {headerRight}
+        </div>
       </div>
 
       <div style={{ height }} className="w-full">
-        <ResponsiveContainer width="100%" height="100%">
-          <AreaChart data={points} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
-            <defs>
-              <linearGradient id="bidDepthGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="#10b981" stopOpacity={0.55} />
-                <stop offset="95%" stopColor="#10b981" stopOpacity={0.05} />
-              </linearGradient>
-              <linearGradient id="askDepthGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="#f43f5e" stopOpacity={0.55} />
-                <stop offset="95%" stopColor="#f43f5e" stopOpacity={0.05} />
-              </linearGradient>
-            </defs>
-            <CartesianGrid strokeDasharray="3 3" stroke="rgba(148, 163, 184, 0.06)" vertical={false} />
-            <XAxis
-              dataKey="priceLabel"
-              stroke="#64748b"
-              fontSize={10}
-              tickLine={false}
-              axisLine={false}
-              interval="preserveStartEnd"
-              minTickGap={28}
-            />
-            <YAxis
-              stroke="#64748b"
-              fontSize={10}
-              tickLine={false}
-              axisLine={false}
-              tickFormatter={(val) =>
-                val >= 1000 ? `$${(val / 1000).toFixed(0)}k` : `$${val}`
-              }
-            />
-            <Tooltip
-              contentStyle={{
-                backgroundColor: "rgba(10, 14, 23, 0.95)",
-                borderColor: "rgba(148, 163, 184, 0.25)",
-                borderRadius: "12px",
-                fontSize: "11px",
-              }}
-              formatter={(value: unknown, name: unknown) => [
-                `$${Number(value ?? 0).toLocaleString()}`,
-                name === "bidsUsd"
-                  ? "Cumulative Bids (Buy Wall)"
-                  : "Cumulative Asks (Sell Wall)",
-              ]}
-            />
-            <Area
-              type="stepAfter"
-              dataKey="bidsUsd"
-              stroke="#10b981"
-              strokeWidth={2}
-              fill="url(#bidDepthGrad)"
-              connectNulls={false}
-              isAnimationActive={false}
-            />
-            <Area
-              type="stepBefore"
-              dataKey="asksUsd"
-              stroke="#f43f5e"
-              strokeWidth={2}
-              fill="url(#askDepthGrad)"
-              connectNulls={false}
-              isAnimationActive={false}
-            />
-          </AreaChart>
-        </ResponsiveContainer>
+        {points.length === 0 ? (
+          <EmptyState
+            bare
+            compact
+            icon={Layers}
+            title="No Data Available"
+            description="Order book depth will appear once the L2 snapshot arrives."
+            className="h-full"
+          />
+        ) : (
+          <ResponsiveContainer width="100%" height="100%">
+            <AreaChart data={points} margin={{ top: 8, right: 6, left: -14, bottom: 0 }}>
+              <defs>
+                <linearGradient id={`${gradId}-bid`} x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#0ECB81" stopOpacity={0.35} />
+                  <stop offset="100%" stopColor="#0ECB81" stopOpacity={0.02} />
+                </linearGradient>
+                <linearGradient id={`${gradId}-ask`} x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#F6465D" stopOpacity={0.35} />
+                  <stop offset="100%" stopColor="#F6465D" stopOpacity={0.02} />
+                </linearGradient>
+              </defs>
+              <CartesianGrid stroke="#2B3139" strokeOpacity={0.5} vertical={false} />
+              <XAxis
+                dataKey="priceLabel"
+                tick={{ fill: "#5E6673", fontSize: 10 }}
+                tickLine={false}
+                axisLine={false}
+                interval="preserveStartEnd"
+                minTickGap={28}
+                dy={4}
+              />
+              <YAxis
+                tick={{ fill: "#5E6673", fontSize: 10 }}
+                tickLine={false}
+                axisLine={false}
+                tickFormatter={(val) =>
+                  val >= 1000 ? `$${(val / 1000).toFixed(0)}k` : `$${val}`
+                }
+              />
+              <Tooltip
+                cursor={{ stroke: "#474D57", strokeWidth: 1, strokeDasharray: "3 3" }}
+                contentStyle={{
+                  backgroundColor: "#1E2329",
+                  border: "1px solid #2B3139",
+                  borderRadius: "8px",
+                  fontSize: "11px",
+                  padding: "6px 10px",
+                  boxShadow: "0 4px 12px rgba(0,0,0,0.35)",
+                }}
+                labelStyle={{ color: "#848E9C", marginBottom: 2 }}
+                itemStyle={{ padding: 0 }}
+                formatter={(value: unknown, name: unknown) => [
+                  `$${Number(value ?? 0).toLocaleString()}`,
+                  name === "bidsUsd"
+                    ? "Cumulative Bids (Buy Wall)"
+                    : "Cumulative Asks (Sell Wall)",
+                ]}
+              />
+              <Area
+                type="stepAfter"
+                dataKey="bidsUsd"
+                stroke="#0ECB81"
+                strokeWidth={1.75}
+                fill={`url(#${gradId}-bid)`}
+                connectNulls={false}
+                isAnimationActive={false}
+              />
+              <Area
+                type="stepBefore"
+                dataKey="asksUsd"
+                stroke="#F6465D"
+                strokeWidth={1.75}
+                fill={`url(#${gradId}-ask)`}
+                connectNulls={false}
+                isAnimationActive={false}
+              />
+            </AreaChart>
+          </ResponsiveContainer>
+        )}
       </div>
     </div>
   );

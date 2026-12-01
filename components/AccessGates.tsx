@@ -59,7 +59,7 @@ export function VipAccessGate({ children }: { children: React.ReactNode }) {
 
   return (
     <main className="mx-auto flex min-h-[calc(100vh-72px)] max-w-[1200px] items-center justify-center px-4 py-8">
-      <div className="w-full max-w-2xl rounded-xl border border-[#2B3139] bg-[#121418] p-5 sm:p-6 shadow-2xl">
+      <div className="w-full max-w-2xl rounded-xl border border-edge bg-panel p-5 sm:p-6">
         {/* Top Badge & Header */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
@@ -67,10 +67,10 @@ export function VipAccessGate({ children }: { children: React.ReactNode }) {
               <Lock className="h-4 w-4" />
             </div>
             <div>
-              <h1 className="text-base font-extrabold tracking-tight text-white sm:text-lg">
+              <h1 className="text-base font-semibold tracking-tight text-ink sm:text-lg">
                 Unlock Alpha Terminal VIP
               </h1>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-ink-muted">
                 Real-time 4-Pillar Signals, Main CEX Spot Setups &amp; L2 Whale Bid Walls
               </p>
             </div>
@@ -83,29 +83,29 @@ export function VipAccessGate({ children }: { children: React.ReactNode }) {
         {/* 2-Column VIP Pricing Grid */}
         <div className="mt-5 grid grid-cols-1 gap-3.5 sm:grid-cols-2">
           {/* Card 1: 7-Day Trial Pass */}
-          <div className="flex flex-col justify-between rounded-xl border border-[#2B3139] bg-[#0B0E11] p-4 transition hover:border-slate-600">
+          <div className="flex flex-col justify-between rounded-xl border border-edge bg-canvas p-4 transition-colors hover:border-edge-strong">
             <div>
               <div className="flex items-center justify-between">
-                <span className="inline-flex items-center gap-1 rounded border border-white/10 bg-white/5 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-300">
+                <span className="inline-flex items-center gap-1 rounded border border-edge bg-panel-2 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-ink">
                   <Zap className="h-3 w-3 text-amber-400" />
                   7-Day Trial Pass
                 </span>
-                <span className="font-mono text-[11px] font-semibold text-slate-400">
+                <span className="font-mono text-[11px] font-semibold text-ink-muted">
                   PKR 1,500
                 </span>
               </div>
 
               <div className="mt-2.5 flex items-baseline gap-1.5">
-                <span className="font-mono text-2xl font-black text-white">
+                <span className="font-mono text-2xl font-semibold text-ink">
                   $5
                 </span>
-                <span className="text-xs text-slate-400">/ 7 days</span>
+                <span className="text-xs text-ink-muted">/ 7 days</span>
               </div>
-              <p className="mt-1 text-[11px] text-slate-400">
+              <p className="mt-1 text-[11px] text-ink-muted">
                 Test live terminal performance risk-free for 7 days
               </p>
 
-              <ul className="mt-3 space-y-1.5 border-t border-[#2B3139] pt-3 text-xs text-slate-300">
+              <ul className="mt-3 space-y-1.5 border-t border-edge pt-3 text-xs text-ink">
                 <li className="flex items-center gap-2">
                   <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
                   <span>Full /signals (Binance Alpha + Main CEX Spot)</span>
@@ -125,7 +125,7 @@ export function VipAccessGate({ children }: { children: React.ReactNode }) {
               href={TRIAL_TG_LINK}
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-4 flex w-full items-center justify-center gap-1.5 rounded-lg border border-[#2B3139] bg-[#1E2329] px-3 py-2 text-xs font-bold text-white transition hover:border-slate-500 hover:bg-[#2B3139]"
+              className="mt-4 flex w-full items-center justify-center gap-1.5 rounded-lg border border-edge bg-panel-2 px-3 py-2 text-xs font-bold text-ink transition-colors hover:border-edge-strong hover:bg-panel-3"
             >
               <span>Get 7-Day Trial ($5)</span>
               <ArrowUpRight className="h-3.5 w-3.5 text-amber-400" />
@@ -133,8 +133,8 @@ export function VipAccessGate({ children }: { children: React.ReactNode }) {
           </div>
 
           {/* Card 2: Monthly VIP Access (Highlighted) */}
-          <div className="relative flex flex-col justify-between rounded-xl border border-emerald-500/50 bg-gradient-to-b from-emerald-500/[0.07] to-[#0B0E11] p-4 shadow-[0_0_25px_rgba(16,185,129,0.12)]">
-            <span className="absolute -top-2.5 right-3 rounded-full border border-emerald-400/50 bg-emerald-500 px-2.5 py-0.5 font-mono text-[9px] font-black uppercase tracking-wider text-slate-950">
+          <div className="relative flex flex-col justify-between rounded-xl border border-emerald-500/50 bg-gradient-to-b from-emerald-500/[0.07] to-[#0B0E11] p-4">
+            <span className="absolute -top-2.5 right-3 rounded-full border border-emerald-400/50 bg-emerald-500 px-2.5 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-wider text-canvas">
               MOST POPULAR
             </span>
 
@@ -150,16 +150,16 @@ export function VipAccessGate({ children }: { children: React.ReactNode }) {
               </div>
 
               <div className="mt-2.5 flex items-baseline gap-1.5">
-                <span className="font-mono text-2xl font-black text-white">
+                <span className="font-mono text-2xl font-semibold text-ink">
                   $15
                 </span>
-                <span className="text-xs text-slate-400">/mo (30 days)</span>
+                <span className="text-xs text-ink-muted">/mo (30 days)</span>
               </div>
-              <p className="mt-1 text-[11px] text-slate-300">
+              <p className="mt-1 text-[11px] text-ink">
                 Complete institutional terminal + instant Telegram signals
               </p>
 
-              <ul className="mt-3 space-y-1.5 border-t border-emerald-500/20 pt-3 text-xs text-slate-200">
+              <ul className="mt-3 space-y-1.5 border-t border-emerald-500/20 pt-3 text-xs text-ink">
                 <li className="flex items-center gap-2">
                   <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
                   <span>Everything in Trial for 30 days</span>
@@ -179,7 +179,7 @@ export function VipAccessGate({ children }: { children: React.ReactNode }) {
               href={MONTHLY_TG_LINK}
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-4 flex w-full items-center justify-center gap-1.5 rounded-lg bg-emerald-500 px-3 py-2 text-xs font-extrabold text-slate-950 transition hover:bg-emerald-400"
+              className="mt-4 flex w-full items-center justify-center gap-1.5 rounded-lg bg-emerald-500 px-3 py-2 text-xs font-semibold text-canvas transition-colors hover:bg-emerald-400"
             >
               <span>Get Monthly VIP ($15)</span>
               <ArrowUpRight className="h-3.5 w-3.5" />
@@ -190,28 +190,28 @@ export function VipAccessGate({ children }: { children: React.ReactNode }) {
         {/* Access Key Input Box */}
         <form
           onSubmit={handleSubmit}
-          className="mt-5 space-y-3 rounded-xl border border-[#2B3139] bg-[#0B0E11] p-4"
+          className="mt-5 space-y-3 rounded-xl border border-edge bg-canvas p-4"
         >
-          <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-300">
+          <label className="block text-[11px] font-bold uppercase tracking-wider text-ink">
             Already have a VIP Key? Enter below to unlock
           </label>
           <div className="flex flex-col gap-2 sm:flex-row">
             <div className="relative flex-1">
-              <KeyRound className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+              <KeyRound className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-subtle" />
               <input
                 type="text"
                 value={inputKey}
                 onChange={(e) => setInputKey(e.target.value)}
                 placeholder="e.g. AW-7D-XXXXXX or AW-30D-XXXXXX"
                 autoComplete="off"
-                className="w-full rounded-lg border border-[#2B3139] bg-[#121418] py-2.5 pl-9 pr-3 font-mono text-xs text-white placeholder-slate-500 focus:border-emerald-500/60 focus:outline-none"
+                className="w-full rounded-lg border border-edge bg-panel py-2.5 pl-9 pr-3 font-mono text-xs text-ink placeholder:text-ink-subtle focus:border-emerald-500/60 focus:outline-none"
               />
             </div>
 
             <button
               type="submit"
               disabled={isVerifying}
-              className="inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-500 px-5 py-2.5 text-xs font-extrabold text-slate-950 transition hover:bg-emerald-400 disabled:opacity-50"
+              className="inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-500 px-5 py-2.5 text-xs font-semibold text-canvas transition-colors hover:bg-emerald-400 disabled:opacity-50"
             >
               {isVerifying ? (
                 <>
@@ -236,10 +236,10 @@ export function VipAccessGate({ children }: { children: React.ReactNode }) {
         </form>
 
         {/* Bottom Telegram Support & Back Link */}
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#2B3139] pt-3.5 text-xs">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-edge pt-3.5 text-xs">
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 font-medium text-slate-400 transition hover:text-slate-200"
+            className="inline-flex items-center gap-1.5 font-medium text-ink-muted transition-colors hover:text-ink"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             <span>Back to Public Performance Overview</span>
@@ -249,7 +249,7 @@ export function VipAccessGate({ children }: { children: React.ReactNode }) {
             href={`https://t.me/${TELEGRAM_USERNAME}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 font-semibold text-emerald-400 transition hover:text-emerald-300"
+            className="inline-flex items-center gap-1 font-semibold text-emerald-400 transition-colors hover:text-emerald-300"
           >
             <span>Contact @{TELEGRAM_USERNAME} on Telegram</span>
             <ArrowUpRight className="h-3.5 w-3.5" />
@@ -292,7 +292,7 @@ export function AdminPinGate({ children }: { children: React.ReactNode }) {
 
   return (
     <main className="mx-auto flex min-h-[calc(100vh-80px)] max-w-[1600px] items-center justify-center px-4 py-10">
-      <div className="w-full max-w-md rounded-xl border border-[#2B3139] bg-[#121418] p-6 shadow-2xl">
+      <div className="w-full max-w-md rounded-xl border border-edge bg-panel p-6">
         <div className="flex items-center justify-between">
           <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-rose-500/30 bg-rose-500/10 text-rose-400">
             <Lock className="h-5 w-5" />
@@ -302,10 +302,10 @@ export function AdminPinGate({ children }: { children: React.ReactNode }) {
           </span>
         </div>
 
-        <h1 className="mt-4 text-lg font-extrabold tracking-tight text-white">
+        <h1 className="mt-4 text-lg font-semibold tracking-tight text-ink">
           Bot Control Center Authorization
         </h1>
-        <p className="mt-1 text-xs leading-relaxed text-slate-400">
+        <p className="mt-1 text-xs leading-relaxed text-ink-muted">
           Scanner thresholds, active strategy pattern gates, VIP key generation,
           and database telemetry resets are restricted to the system
           administrator. Entering the Admin Secret Key unlocks both the Control
@@ -314,18 +314,18 @@ export function AdminPinGate({ children }: { children: React.ReactNode }) {
 
         <form onSubmit={handleSubmit} className="mt-5 space-y-3">
           <div>
-            <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+            <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
               Admin Secret Key
             </label>
             <div className="relative">
-              <KeyRound className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+              <KeyRound className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-subtle" />
               <input
                 type="password"
                 value={inputKey}
                 onChange={(e) => setInputKey(e.target.value)}
                 placeholder="Enter Admin Secret Key..."
                 autoComplete="off"
-                className="w-full rounded-lg border border-[#2B3139] bg-[#0B0E11] py-2.5 pl-9 pr-3 text-xs text-white placeholder-slate-500 focus:border-emerald-500/60 focus:outline-none"
+                className="w-full rounded-lg border border-edge bg-canvas py-2.5 pl-9 pr-3 text-xs text-ink placeholder:text-ink-subtle focus:border-emerald-500/60 focus:outline-none"
               />
             </div>
           </div>
@@ -340,7 +340,7 @@ export function AdminPinGate({ children }: { children: React.ReactNode }) {
           <button
             type="submit"
             disabled={isVerifying}
-            className="flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-500 px-4 py-2.5 text-xs font-extrabold text-slate-950 transition hover:bg-emerald-400 disabled:opacity-50"
+            className="flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-500 px-4 py-2.5 text-xs font-semibold text-canvas transition-colors hover:bg-emerald-400 disabled:opacity-50"
           >
             {isVerifying ? (
               <>
@@ -356,10 +356,10 @@ export function AdminPinGate({ children }: { children: React.ReactNode }) {
           </button>
         </form>
 
-        <div className="mt-4 border-t border-[#2B3139] pt-3">
+        <div className="mt-4 border-t border-edge pt-3">
           <Link
             href="/"
-            className="flex items-center justify-center gap-1.5 py-1 text-xs font-medium text-slate-400 transition hover:text-slate-200"
+            className="flex items-center justify-center gap-1.5 py-1 text-xs font-medium text-ink-muted transition-colors hover:text-ink"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             <span>Back to Public Performance Overview</span>

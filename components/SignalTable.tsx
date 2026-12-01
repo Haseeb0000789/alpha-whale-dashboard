@@ -15,6 +15,7 @@ import {
   parseUtcTimestampMs,
 } from "@/types/types";
 import { SignalTableSkeleton } from "./Skeletons";
+import { EmptyState } from "./ui/EmptyState";
 import {
   Search,
   Filter,
@@ -26,6 +27,7 @@ import {
   ArrowDown,
   SlidersHorizontal,
   ArrowUpRight,
+  SearchX,
 } from "lucide-react";
 
 interface SignalTableProps {
@@ -123,18 +125,26 @@ function formatSafeRelativeTime(isoDate: string | undefined, nowMs: number): str
 
 function ScoreBadge({ score }: { score: number }) {
   const clamped = Math.min(100, Math.max(0, Math.round(score)));
-  const color =
+  const tone =
     clamped >= 80
-      ? "text-emerald-400 border-emerald-500/30"
+      ? { text: "text-emerald-400", ring: "#34d399" }
       : clamped >= 68
-      ? "text-amber-300 border-amber-500/30"
-      : "text-slate-300 border-white/10";
+      ? { text: "text-amber-400", ring: "#fbbf24" }
+      : { text: "text-ink-muted", ring: "#848E9C" };
 
   return (
     <div
-      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-md border bg-white/[0.03] font-mono text-xs font-bold ${color}`}
+      className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full"
+      style={{
+        background: `conic-gradient(${tone.ring} ${clamped * 3.6}deg, #2B3139 0deg)`,
+      }}
+      title={`Score ${clamped}/100`}
     >
-      {clamped}
+      <div
+        className={`flex h-[30px] w-[30px] items-center justify-center rounded-full bg-panel font-mono text-[11px] font-semibold transition-colors group-hover:bg-panel-2 ${tone.text}`}
+      >
+        {clamped}
+      </div>
     </div>
   );
 }
@@ -144,38 +154,39 @@ function OutcomePill({ sig }: { sig: Signal }) {
   const maxGain = sig.max_gain_pct ?? 0;
   const maxDd = sig.max_drawdown_pct ?? 0;
   const pillBase =
-    "inline-flex items-center rounded border border-white/10 bg-white/5 px-1.5 py-0.5 font-mono text-[10px] font-semibold";
+    "inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-mono text-[10px] font-medium";
 
   if (status === "TP2_HIT") {
     return (
-      <span className={`${pillBase} text-emerald-400`}>
+      <span className={`${pillBase} bg-emerald-400/10 text-emerald-400`}>
         TP2 Hit {maxGain > 0 ? `+${maxGain.toFixed(1)}%` : ""}
       </span>
     );
   }
   if (status === "TP1_HIT") {
     return (
-      <span className={`${pillBase} text-emerald-400`}>
+      <span className={`${pillBase} bg-emerald-400/10 text-emerald-400`}>
         TP1 Hit {maxGain > 0 ? `+${maxGain.toFixed(1)}%` : ""}
       </span>
     );
   }
   if (status === "BREAKEVEN") {
     return (
-      <span className={`${pillBase} text-slate-300`}>
+      <span className={`${pillBase} bg-amber-400/10 text-amber-300`}>
         Breakeven {maxGain > 0 ? `(+${maxGain.toFixed(1)}%)` : ""}
       </span>
     );
   }
   if (status === "SL_HIT") {
     return (
-      <span className={`${pillBase} text-rose-400`}>
+      <span className={`${pillBase} bg-rose-400/10 text-rose-400`}>
         SL Hit {maxDd < 0 ? `${maxDd.toFixed(1)}%` : ""}
       </span>
     );
   }
   return (
-    <span className={`${pillBase} text-slate-300`}>
+    <span className={`${pillBase} bg-cyan-400/10 text-cyan-300`}>
+      <span className="h-1 w-1 animate-pulse rounded-full bg-cyan-300" />
       In-Play {maxGain > 0 ? `+${maxGain.toFixed(1)}%` : ""}
     </span>
   );
@@ -228,24 +239,32 @@ export function SignalCard({ sig, nowMs, isSpotCard = false, onClick }: SignalCa
       : "1.8";
 
   const pillClass =
-    "rounded border border-white/10 bg-white/5 px-1.5 py-0.5 font-mono text-[10px] font-medium text-slate-300";
+    "rounded bg-panel-3/70 px-1.5 py-0.5 font-mono text-[10px] font-medium text-ink-muted";
 
   return (
     <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: 0.14 }}
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, scale: 0.98 }}
+      transition={{ duration: 0.2, ease: [0.2, 0.8, 0.2, 1] }}
       onClick={onClick}
-      className="group flex cursor-pointer flex-col justify-between rounded-lg border border-white/10 bg-[#121418] p-3.5 transition-colors hover:border-white/25"
+      role="button"
+      tabIndex={0}
+      onKeyDown={(e) => {
+        if ((e.key === "Enter" || e.key === " ") && onClick) {
+          e.preventDefault();
+          onClick();
+        }
+      }}
+      className="group card card-hover flex cursor-pointer flex-col justify-between p-3.5 hover:-translate-y-0.5 hover:shadow-md hover:shadow-black/20"
     >
-      {/* Top Row: Symbol + Subtle Pills + Score */}
+      {/* Top Row: Symbol + Pills + Score */}
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="inline-flex items-center gap-1 text-sm font-extrabold tracking-tight text-white group-hover:text-slate-200">
+            <span className="inline-flex items-center gap-1 text-[15px] font-semibold tracking-tight text-ink">
               <span>{cleanSym}</span>
-              <ArrowUpRight className="h-3.5 w-3.5 text-slate-500 transition-colors group-hover:text-slate-300" />
+              <ArrowUpRight className="h-3.5 w-3.5 text-ink-subtle transition-all group-hover:-translate-y-px group-hover:translate-x-px group-hover:text-ink" />
             </span>
 
             <span className={pillClass}>{sig.timeframe}</span>
@@ -257,13 +276,15 @@ export function SignalCard({ sig, nowMs, isSpotCard = false, onClick }: SignalCa
             )}
 
             {isFresh && !sig.is_extended && !isSpotCard && (
-              <span className={pillClass}>Fresh</span>
+              <span className="rounded bg-emerald-400/10 px-1.5 py-0.5 font-mono text-[10px] font-medium text-emerald-400">
+                Fresh
+              </span>
             )}
           </div>
 
-          <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500">
+          <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px] text-ink-subtle">
             <span>{formatSafeRelativeTime(sig.detected_at, nowMs)}</span>
-            <span>•</span>
+            <span className="text-edge-strong">•</span>
             <OutcomePill sig={sig} />
           </div>
         </div>
@@ -271,16 +292,16 @@ export function SignalCard({ sig, nowMs, isSpotCard = false, onClick }: SignalCa
         <ScoreBadge score={sig.confidence} />
       </div>
 
-      {/* Middle Row: Pattern Name & Minimal Metrics (SMC BoS & OB Zone removed) */}
-      <div className="my-2.5 space-y-2 border-y border-white/[0.06] py-2.5">
+      {/* Middle Row: Pattern Name & Minimal Metrics */}
+      <div className="my-3 space-y-2 border-y border-edge/70 py-2.5">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[11px] font-medium text-slate-500">Pattern</span>
-          <span className="truncate text-xs font-bold text-slate-200">
+          <span className="text-[11px] text-ink-muted">Pattern</span>
+          <span className="truncate text-xs font-medium text-ink">
             {formatPatternName(sig.structure)}
           </span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1">
           <span className={pillClass}>
             Vol {(sig.volume_ratio ?? 2.1).toFixed(1)}x
           </span>
@@ -292,50 +313,58 @@ export function SignalCard({ sig, nowMs, isSpotCard = false, onClick }: SignalCa
           ) : null}
 
           {sig.rs_vs_btc !== undefined && sig.rs_vs_btc !== null && (
-            <span className={pillClass}>
+            <span
+              className={`rounded px-1.5 py-0.5 font-mono text-[10px] font-medium ${
+                sig.rs_vs_btc >= 0
+                  ? "bg-emerald-400/10 text-emerald-400"
+                  : "bg-rose-400/10 text-rose-400"
+              }`}
+            >
               RS {sig.rs_vs_btc >= 0 ? "+" : ""}
               {sig.rs_vs_btc.toFixed(1)}%
             </span>
           )}
 
-          <span className={pillClass}>
+          <span
+            className={`rounded px-1.5 py-0.5 font-mono text-[10px] font-medium ${
+              sig.is_extended
+                ? "bg-amber-400/10 text-amber-300"
+                : "bg-panel-3/70 text-ink-muted"
+            }`}
+          >
             {sig.is_extended ? "Extended" : "Ready"}
           </span>
         </div>
       </div>
 
-      {/* Bottom Row: Entry, Stop Loss, TP1 / TP2 */}
+      {/* Bottom Row: Entry, Stop Loss, TP1 */}
       <div className="grid grid-cols-3 gap-1.5">
-        <div className="min-w-0 rounded border border-white/[0.08] bg-white/[0.02] px-2 py-1.5">
-          <span className="block text-[10px] font-medium text-slate-500">
-            Entry
-          </span>
+        <div className="min-w-0 rounded-lg bg-canvas/50 px-2 py-1.5">
+          <span className="block text-[10px] text-ink-subtle">Entry</span>
           <span
-            className="mt-0.5 block truncate font-mono text-xs font-bold text-white"
+            className="mt-0.5 block truncate font-mono text-xs font-medium text-ink"
             title={`$${formatCryptoPrice(entryVal)}`}
           >
             ${formatCryptoPrice(entryVal)}
           </span>
         </div>
 
-        <div className="min-w-0 rounded border border-white/[0.08] bg-white/[0.02] px-2 py-1.5">
-          <span className="block text-[10px] font-medium text-slate-500">
-            Stop Loss
-          </span>
+        <div className="min-w-0 rounded-lg bg-canvas/50 px-2 py-1.5">
+          <span className="block text-[10px] text-ink-subtle">Stop Loss</span>
           <span
-            className="mt-0.5 block truncate font-mono text-xs font-bold text-rose-400"
+            className="mt-0.5 block truncate font-mono text-xs font-medium text-rose-400"
             title={`$${formatCryptoPrice(stopLossVal)}`}
           >
             ${formatCryptoPrice(stopLossVal)}
           </span>
         </div>
 
-        <div className="min-w-0 rounded border border-white/[0.08] bg-white/[0.02] px-2 py-1.5">
-          <span className="block truncate text-[10px] font-medium text-slate-500">
-            TP1 (+{tp1Pct}%)
+        <div className="min-w-0 rounded-lg bg-canvas/50 px-2 py-1.5">
+          <span className="block truncate text-[10px] text-ink-subtle">
+            TP1 <span className="text-emerald-400/70">+{tp1Pct}%</span>
           </span>
           <span
-            className="mt-0.5 block truncate font-mono text-xs font-bold text-emerald-400"
+            className="mt-0.5 block truncate font-mono text-xs font-medium text-emerald-400"
             title={`TP1: $${formatCryptoPrice(tp1Val)} | TP2: $${formatCryptoPrice(tp2Val)}`}
           >
             ${formatCryptoPrice(tp1Val)}
@@ -406,56 +435,56 @@ export default function SignalTable({
       return <ArrowUpDown className="h-3 w-3 opacity-40 group-hover:opacity-100" />;
     }
     return sortAsc ? (
-      <ArrowUp className="h-3 w-3 text-slate-200" />
+      <ArrowUp className="h-3 w-3 text-ink" />
     ) : (
-      <ArrowDown className="h-3 w-3 text-slate-200" />
+      <ArrowDown className="h-3 w-3 text-ink" />
     );
   };
 
   return (
-    <div className="flex flex-col rounded-lg border border-white/10 bg-[#121418]">
+    <div className="flex flex-col rounded-lg border border-edge bg-panel">
       {/* Top Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-edge px-4 py-3">
         <div className="flex items-center gap-2">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-slate-300">
+          <h2 className="text-xs font-bold uppercase tracking-wider text-ink">
             Signals Feed
           </h2>
-          <span className="rounded border border-white/10 bg-white/5 px-2 py-0.5 font-mono text-[11px] font-semibold text-slate-300">
+          <span className="rounded border border-edge bg-panel-2 px-2 py-0.5 font-mono text-[11px] font-semibold text-ink">
             {processedSignals.length}
           </span>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative">
-            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-subtle" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search symbol..."
-              className="w-40 rounded-md border border-white/10 bg-[#0B0E11] py-1 pl-8 pr-2.5 text-xs text-white placeholder-slate-500 focus:border-white/25 focus:outline-none"
+              className="w-40 rounded-lg border border-edge bg-canvas py-1 pl-8 pr-2.5 text-xs text-ink placeholder:text-ink-subtle focus:border-edge-strong focus:outline-none"
             />
           </div>
 
           <button
             onClick={() => exportToCSV(processedSignals)}
             disabled={processedSignals.length === 0}
-            className="inline-flex items-center gap-1.5 rounded-md border border-white/10 bg-white/5 px-2.5 py-1 text-xs font-semibold text-slate-300 transition hover:bg-white/10 disabled:opacity-40"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-edge bg-panel-2 px-2.5 py-1 text-xs font-semibold text-ink transition hover:bg-panel-3 disabled:opacity-40"
           >
             <Download className="h-3.5 w-3.5" />
             <span>CSV</span>
           </button>
 
-          <div className="flex items-center gap-0.5 rounded-md border border-white/10 bg-[#0B0E11] p-0.5">
-            <Filter className="ml-1.5 mr-1 h-3 w-3 text-slate-500" />
+          <div className="flex items-center gap-0.5 rounded-lg border border-edge bg-canvas p-0.5">
+            <Filter className="ml-1.5 mr-1 h-3 w-3 text-ink-subtle" />
             {TIMEFRAMES.map((tf) => (
               <button
                 key={tf}
                 onClick={() => setSelectedTf(tf)}
                 className={`rounded px-2 py-0.5 text-xs font-semibold transition ${
                   selectedTf === tf
-                    ? "bg-white/10 text-white"
-                    : "text-slate-400 hover:text-white"
+                    ? "bg-panel-3 text-ink"
+                    : "text-ink-muted hover:text-ink"
                 }`}
               >
                 {tf}
@@ -466,15 +495,15 @@ export default function SignalTable({
       </div>
 
       {/* Filters Row */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.06] px-4 py-2 text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-edge px-4 py-2 text-xs">
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-1.5">
-            <SlidersHorizontal className="h-3.5 w-3.5 text-slate-400" />
-            <span className="text-slate-400">Pattern:</span>
+            <SlidersHorizontal className="h-3.5 w-3.5 text-ink-muted" />
+            <span className="text-ink-muted">Pattern:</span>
             <select
               value={selectedPattern}
               onChange={(e) => setSelectedPattern(e.target.value)}
-              className="rounded-md border border-white/10 bg-[#0B0E11] px-2 py-1 text-xs font-medium text-slate-200 focus:outline-none"
+              className="rounded-lg border border-edge bg-canvas px-2 py-1 text-xs font-medium text-ink focus:outline-none"
             >
               {PATTERN_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -485,16 +514,17 @@ export default function SignalTable({
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="text-slate-400">Min Score:</span>
+            <span className="text-ink-muted">Min Score:</span>
             <input
               type="range"
               min={0}
               max={100}
               value={minScore}
               onChange={(e) => setMinScore(Number(e.target.value))}
-              className="h-1.5 w-24 cursor-pointer appearance-none rounded-lg bg-slate-800 accent-slate-300"
+              style={{ "--range-pct": `${minScore}%` } as React.CSSProperties}
+              className="range-slider w-24"
             />
-            <span className="rounded border border-white/10 bg-white/5 px-1.5 py-0.5 font-mono text-[11px] font-bold text-slate-300">
+            <span className="rounded border border-edge bg-panel-2 px-1.5 py-0.5 font-mono text-[11px] font-bold text-ink">
               {minScore}+
             </span>
           </div>
@@ -504,7 +534,7 @@ export default function SignalTable({
       {/* Table */}
       <div className="overflow-x-auto">
         <table className="w-full border-collapse text-left">
-          <thead className="border-b border-white/[0.08] bg-[#0B0E11] text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+          <thead className="border-b border-edge bg-canvas text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
             <tr>
               <th className="py-3 pl-4 pr-3">
                 <button
@@ -533,13 +563,19 @@ export default function SignalTable({
               <th className="py-3 pl-2 pr-4 text-right">Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-white/[0.06] text-xs">
+          <tbody className="divide-y divide-edge/60 text-xs">
             {isLoading && signals.length === 0 ? (
               <SignalTableSkeleton rows={6} />
             ) : processedSignals.length === 0 ? (
               <tr>
-                <td colSpan={9} className="px-6 py-12 text-center text-slate-500">
-                  No signals match your current filter criteria.
+                <td colSpan={9} className="p-4">
+                  <EmptyState
+                    bare
+                    compact
+                    icon={SearchX}
+                    title="No signals found"
+                    description="No signals match your current filter criteria."
+                  />
                 </td>
               </tr>
             ) : (
@@ -558,19 +594,19 @@ export default function SignalTable({
                       animate={{ opacity: isBeingRemoved ? 0.35 : 1 }}
                       exit={{ opacity: 0 }}
                       onClick={() => onSelectSignal(sig)}
-                      className="group cursor-pointer transition-colors hover:bg-white/[0.03]"
+                      className="group cursor-pointer transition-colors hover:bg-panel-2"
                     >
                       <td className="py-3 pl-4 pr-3">
                         <div className="flex flex-col">
                           <Link
                             href={`/coin/${encodeURIComponent(cleanSym)}`}
                             onClick={(e) => e.stopPropagation()}
-                            className="inline-flex items-center gap-1 text-sm font-extrabold text-white transition hover:text-slate-300"
+                            className="inline-flex items-center gap-1 text-sm font-semibold text-ink transition hover:text-ink"
                           >
                             <span>{cleanSym}</span>
-                            <ArrowUpRight className="h-3.5 w-3.5 text-slate-500" />
+                            <ArrowUpRight className="h-3.5 w-3.5 text-ink-subtle" />
                           </Link>
-                          <span className="text-[11px] text-slate-500">
+                          <span className="text-[11px] text-ink-subtle">
                             {formatRelativeTime(sig.detected_at)}
                           </span>
                         </div>
@@ -578,15 +614,15 @@ export default function SignalTable({
 
                       <td className="px-3 py-3">
                         <div className="flex flex-col gap-1">
-                          <span className="font-semibold text-slate-200">
+                          <span className="font-semibold text-ink">
                             {formatPatternName(sig.structure)}
                           </span>
                           <div className="flex flex-wrap items-center gap-1">
-                            <span className="rounded border border-white/10 bg-white/5 px-1.5 py-0.5 font-mono text-[10px] text-slate-300">
+                            <span className="rounded border border-edge bg-panel-2 px-1.5 py-0.5 font-mono text-[10px] text-ink">
                               Vol {(sig.volume_ratio ?? 2.0).toFixed(1)}x
                             </span>
                             {sig.taker_buy_ratio ? (
-                              <span className="rounded border border-white/10 bg-white/5 px-1.5 py-0.5 font-mono text-[10px] text-slate-300">
+                              <span className="rounded border border-edge bg-panel-2 px-1.5 py-0.5 font-mono text-[10px] text-ink">
                                 Buy {Math.round(sig.taker_buy_ratio * 100)}%
                               </span>
                             ) : null}
@@ -595,16 +631,16 @@ export default function SignalTable({
                       </td>
 
                       <td className="px-3 py-3">
-                        <span className="rounded border border-white/10 bg-white/5 px-2 py-0.5 font-mono text-xs font-bold text-slate-300">
+                        <span className="rounded border border-edge bg-panel-2 px-2 py-0.5 font-mono text-xs font-bold text-ink">
                           {sig.timeframe}
                         </span>
                       </td>
 
-                      <td className="px-3 py-3 font-mono text-xs font-bold text-white">
+                      <td className="px-3 py-3 font-mono text-xs font-bold text-ink">
                         {sig.confidence.toFixed(0)}
                       </td>
 
-                      <td className="px-3 py-3 font-mono text-slate-200">
+                      <td className="px-3 py-3 font-mono text-ink">
                         ${formatCryptoPrice(entryHigh || entryLow)}
                       </td>
 
@@ -617,7 +653,7 @@ export default function SignalTable({
                       </td>
 
                       <td className="px-3 py-3">
-                        <span className="inline-flex items-center rounded border border-white/10 bg-white/5 px-2 py-0.5 text-[11px] font-medium text-slate-300">
+                        <span className="inline-flex items-center rounded border border-edge bg-panel-2 px-2 py-0.5 text-[11px] font-medium text-ink">
                           {sig.is_extended ? "Extended" : "Ready"}
                         </span>
                       </td>
@@ -627,11 +663,11 @@ export default function SignalTable({
                           <button
                             onClick={(e) => handleBlacklistClick(e, cleanSym)}
                             disabled={isBeingRemoved}
-                            className="rounded border border-white/10 bg-white/5 p-1.5 text-slate-400 transition hover:text-rose-400"
+                            className="rounded border border-edge bg-panel-2 p-1.5 text-ink-muted transition hover:text-rose-400"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
-                          <span className="inline-flex items-center gap-0.5 rounded border border-white/10 bg-white/5 px-2 py-1 text-xs font-medium text-slate-300 group-hover:border-white/25">
+                          <span className="inline-flex items-center gap-0.5 rounded border border-edge bg-panel-2 px-2 py-1 text-xs font-medium text-ink group-hover:border-edge-strong">
                             Chart
                             <ChevronRight className="h-3.5 w-3.5" />
                           </span>

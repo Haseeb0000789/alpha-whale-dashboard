@@ -12,6 +12,7 @@ import {
   parseUtcTimestampMs,
 } from "@/types/types";
 import { WallCardsSkeleton } from "./Skeletons";
+import { EmptyState } from "./ui/EmptyState";
 import {
   ArrowUpDown,
   Layers,
@@ -147,36 +148,38 @@ export default function WallTable({
     (ex || "binance_alpha").replace("_", " ").toUpperCase();
 
   return (
-    <div className="space-y-2.5">
+    <div className="space-y-3">
       {/* Slim Sort Sub-Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-[11px] font-medium text-slate-400">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <span className="hidden text-[11px] text-ink-muted sm:inline">
           Click any wall card to inspect its live L2 order book depth
         </span>
 
-        <div className="inline-flex items-center gap-0.5 rounded-md border border-[#2B3139] bg-[#161A1E] p-0.5 text-[11px]">
-          <ArrowUpDown className="ml-1.5 mr-1 h-3 w-3 text-slate-500" />
-          {(
-            [
-              ["newest", "Newest"],
-              ["relevance", "Relevant"],
-              ["proximity", "Closest %"],
-              ["usd_value", "Size ($)"],
-              ["respect_rate", "Respect %"],
-            ] as [SortKey, string][]
-          ).map(([key, label]) => (
-            <button
-              key={key}
-              onClick={() => setSortKey(key)}
-              className={`rounded px-2 py-0.5 font-semibold transition-colors ${
-                sortKey === key
-                  ? "bg-[#2B3139] text-white"
-                  : "text-slate-400 hover:text-slate-200"
-              }`}
-            >
-              {label}
-            </button>
-          ))}
+        <div className="-mx-4 overflow-x-auto px-4 no-scrollbar sm:mx-0 sm:px-0">
+          <div className="inline-flex items-center gap-0.5 whitespace-nowrap rounded-lg border border-edge bg-panel p-0.5 text-[11px]">
+            <ArrowUpDown className="ml-1.5 mr-1 h-3 w-3 shrink-0 text-ink-subtle" />
+            {(
+              [
+                ["newest", "Newest"],
+                ["relevance", "Relevant"],
+                ["proximity", "Closest %"],
+                ["usd_value", "Size ($)"],
+                ["respect_rate", "Respect %"],
+              ] as [SortKey, string][]
+            ).map(([key, label]) => (
+              <button
+                key={key}
+                onClick={() => setSortKey(key)}
+                className={`rounded-md px-2.5 py-1 font-medium transition-colors ${
+                  sortKey === key
+                    ? "bg-panel-3 text-ink shadow-sm"
+                    : "text-ink-muted hover:text-ink"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
@@ -186,15 +189,11 @@ export default function WallTable({
           <WallCardsSkeleton count={6} />
         </div>
       ) : sortedWalls.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-lg border border-[#2B3139] bg-[#1E2329] px-4 py-14 text-center text-xs text-slate-400">
-          <Layers className="mb-2 h-6 w-6 opacity-40" />
-          <span className="font-semibold text-slate-300">
-            No active Binance bid walls currently meet the synced Control Center score &amp; size filter.
-          </span>
-          <span className="mt-1 text-[11px] text-slate-500">
-            Only institutional-grade Binance L2 liquidity walls matching your active thresholds are displayed here.
-          </span>
-        </div>
+        <EmptyState
+          icon={Layers}
+          title="No walls match your filters"
+          description="No active Binance bid walls currently meet the synced Control Center score & size thresholds. Try lowering the min score or wall size."
+        />
       ) : (
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
           <AnimatePresence initial={false}>
@@ -245,60 +244,74 @@ export default function WallTable({
               return (
                 <motion.div
                   key={cleanSym}
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: 0.14 }}
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.98 }}
+                  transition={{ duration: 0.2, ease: [0.2, 0.8, 0.2, 1] }}
                   onClick={() => onSelectSymbol && onSelectSymbol(cleanSym)}
-                  className={`group flex cursor-pointer flex-col justify-between rounded-lg border p-3.5 transition-colors ${
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if ((e.key === "Enter" || e.key === " ") && onSelectSymbol) {
+                      e.preventDefault();
+                      onSelectSymbol(cleanSym);
+                    }
+                  }}
+                  className={`group card card-hover relative flex cursor-pointer flex-col justify-between overflow-hidden p-3.5 hover:-translate-y-0.5 hover:shadow-md hover:shadow-black/20 ${
                     isSelected
-                      ? "border-emerald-500/70 bg-[#1E2329]"
+                      ? "!border-emerald-500/60 !bg-panel-2"
                       : isNewWall
-                      ? "border-emerald-500/45 bg-[#1E2329] shadow-[0_0_16px_rgba(16,185,129,0.08)] hover:border-emerald-400/60"
-                      : "border-[#2B3139] bg-[#1E2329] hover:border-slate-600"
+                      ? "border-emerald-500/30"
+                      : ""
                   }`}
                 >
-                  {/* Header: Bold Symbol + Mid Price & Bold USD Value + Distance */}
-                  <div className="flex items-start justify-between gap-2 border-b border-[#2B3139] pb-2.5">
+                  {isSelected && (
+                    <span className="absolute inset-y-3 left-0 w-[2px] rounded-r bg-emerald-400" />
+                  )}
+
+                  {/* Header: Symbol + Mid Price & USD Value + Distance */}
+                  <div className="flex items-start justify-between gap-2 border-b border-edge/70 pb-2.5">
                     <div className="min-w-0">
-                      <div className="flex items-center gap-1.5">
-                        <span
-                          className={`h-2 w-2 shrink-0 rounded-full ${
-                            isNewWall
-                              ? "animate-pulse bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]"
-                              : "bg-emerald-400"
-                          }`}
-                        />
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="relative flex h-2 w-2 shrink-0">
+                          {isNewWall && (
+                            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" />
+                          )}
+                          <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
+                        </span>
                         <Link
                           href={`/coin/${encodeURIComponent(cleanSym)}`}
                           onClick={(e) => e.stopPropagation()}
-                          className="inline-flex items-center gap-1 text-sm font-extrabold tracking-tight text-white transition hover:text-slate-200"
+                          className="inline-flex items-center gap-1 text-[15px] font-semibold tracking-tight text-ink transition-colors hover:text-emerald-300"
                         >
-                          <span>{cleanSym}/USDT</span>
-                          <ArrowUpRight className="h-3.5 w-3.5 text-slate-400" />
+                          <span>
+                            {cleanSym}
+                            <span className="text-ink-subtle">/USDT</span>
+                          </span>
+                          <ArrowUpRight className="h-3.5 w-3.5 text-ink-subtle" />
                         </Link>
                         {isNewWall && (
-                          <span className="rounded border border-emerald-400/50 bg-emerald-500/20 px-1.5 py-0.5 font-mono text-[10px] font-extrabold uppercase tracking-wider text-emerald-300">
-                            NEW
+                          <span className="rounded bg-emerald-400/15 px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-wider text-emerald-300">
+                            New
                           </span>
                         )}
-                        <span className="rounded border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 font-mono text-[10px] font-bold text-emerald-300">
+                        <span className="rounded bg-panel-3/70 px-1.5 py-0.5 font-mono text-[10px] font-medium text-ink-muted">
                           {wallScore} pts
                         </span>
                       </div>
-                      <div className="mt-0.5 flex items-center gap-2 font-mono text-xs">
-                        <span className="text-slate-400">Mid:</span>
-                        <span className="font-bold text-white">
+                      <div className="mt-1 flex items-center gap-1.5 font-mono text-xs">
+                        <span className="text-ink-subtle">Mid</span>
+                        <span className="font-medium text-ink">
                           ${formatCryptoPrice(midPrice)}
                         </span>
                       </div>
                     </div>
 
-                    <div className="text-right">
-                      <div className="font-mono text-sm font-extrabold text-emerald-400">
+                    <div className="shrink-0 text-right">
+                      <div className="font-mono text-[15px] font-semibold text-emerald-400">
                         ${wall.usd_value.toLocaleString("en-US", { maximumFractionDigits: 0 })}
                       </div>
-                      <span className="inline-block rounded border border-white/10 bg-white/5 px-1.5 py-0.5 font-mono text-[11px] font-bold text-slate-200">
+                      <span className="mt-0.5 inline-block font-mono text-[11px] text-ink-muted">
                         -{distPct.toFixed(2)}% away
                       </span>
                     </div>
@@ -309,22 +322,22 @@ export default function WallTable({
                     {exWalls.slice(0, 3).map((ew, i) => (
                       <div
                         key={i}
-                        className="flex items-center justify-between gap-2 rounded bg-[#161A1E] px-2.5 py-1.5"
+                        className="flex items-center justify-between gap-2 rounded-md bg-canvas/50 px-2.5 py-1.5"
                       >
-                        <div className="flex items-center gap-1.5 min-w-0">
-                          <span className="truncate font-sans text-[11px] font-bold text-slate-300">
+                        <div className="flex min-w-0 items-center gap-1.5">
+                          <span className="truncate font-sans text-[10px] font-medium uppercase tracking-wide text-ink-muted">
                             {formatExchange(ew.exchange)}
                           </span>
-                          <span className="font-bold text-emerald-400">
+                          <span className="font-medium text-emerald-400">
                             ${ew.usd_value.toLocaleString("en-US", { maximumFractionDigits: 0 })}
                           </span>
                         </div>
                         <div className="shrink-0 text-right">
-                          <span className="font-bold text-white">
+                          <span className="font-medium text-ink">
                             @${formatCryptoPrice(ew.price)}
                           </span>{" "}
-                          <span className="text-[11px] text-slate-400">
-                            (-{(ew.distance_pct ?? distPct).toFixed(2)}%)
+                          <span className="text-[11px] text-ink-subtle">
+                            -{(ew.distance_pct ?? distPct).toFixed(2)}%
                           </span>
                         </div>
                       </div>
@@ -332,28 +345,32 @@ export default function WallTable({
                   </div>
 
                   {/* Footer: Respect Rate & L2 Depth Inspect Action */}
-                  <div className="flex items-center justify-between gap-2 pt-1 text-[11px]">
-                    <div className="flex items-center gap-2">
-                      <span className="text-slate-400">
-                        Respect:{" "}
-                        <strong className="font-mono font-bold text-slate-200">
-                          {respectPct}%
-                        </strong>
-                      </span>
-                      <span className="text-slate-600">•</span>
+                  <div className="flex items-center justify-between gap-2 text-[11px]">
+                    <div className="flex min-w-0 items-center gap-2">
+                      <span className="text-ink-muted">Respect</span>
+                      <div className="h-1 w-12 overflow-hidden rounded-full bg-panel-3">
+                        <div
+                          className="h-full rounded-full bg-emerald-400"
+                          style={{ width: `${Math.min(100, respectPct)}%` }}
+                        />
+                      </div>
+                      <strong className="font-mono font-medium text-ink">
+                        {respectPct}%
+                      </strong>
+                      <span className="text-edge-strong">•</span>
                       <span
-                        className={
+                        className={`truncate ${
                           isNewWall
-                            ? "font-mono font-semibold text-emerald-400"
-                            : "text-slate-500"
-                        }
+                            ? "font-mono font-medium text-emerald-400"
+                            : "text-ink-subtle"
+                        }`}
                       >
                         {formatSafeRelativeTime(firstDetectedIso, nowMs)}
                       </span>
                     </div>
 
-                    <span className="inline-flex items-center gap-1 rounded border border-white/10 bg-white/5 px-2 py-0.5 text-[10px] font-semibold text-slate-300 group-hover:border-white/20 group-hover:text-white">
-                      <BarChart3 className="h-3 w-3 text-emerald-400" />
+                    <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-panel-3/60 px-2 py-0.5 text-[10px] font-medium text-ink-muted transition-colors group-hover:bg-emerald-400/10 group-hover:text-emerald-300">
+                      <BarChart3 className="h-3 w-3" />
                       <span>Depth</span>
                     </span>
                   </div>
