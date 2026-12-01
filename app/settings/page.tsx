@@ -81,7 +81,7 @@ function CyanToggle({
       aria-checked={checked}
       aria-label={label}
       onClick={() => onCheckedChange(!checked)}
-      className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors duration-200 ease-out focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/50 focus-visible:ring-offset-2 focus-visible:ring-offset-panel ${
+      className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition duration-200 ease-out focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/50 focus-visible:ring-offset-2 focus-visible:ring-offset-panel ${
         checked ? "bg-emerald-500" : "bg-panel-3 hover:bg-edge-strong"
       }`}
     >
@@ -523,7 +523,7 @@ function ControlCenterContent() {
           <div className="flex items-center gap-3">
             <Link
               href="/"
-              className="flex h-9 w-9 items-center justify-center rounded-lg border border-edge bg-panel text-ink-muted transition-colors hover:border-edge-strong hover:text-ink"
+              className="flex h-9 w-9 items-center justify-center rounded-lg border border-edge bg-panel text-ink-muted transition hover:border-edge-strong hover:text-ink"
               title="Back to Dashboard"
             >
               <ArrowLeft className="h-4 w-4" />
@@ -538,11 +538,11 @@ function ControlCenterContent() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={handleResetDefaults}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-edge bg-panel px-3 py-2 text-xs font-medium text-ink-muted transition-colors hover:border-edge-strong hover:text-ink"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-edge bg-panel px-3 py-2 text-xs font-medium text-ink-muted transition hover:border-edge-strong hover:text-ink"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               <span>Reset (68)</span>
@@ -552,7 +552,7 @@ function ControlCenterContent() {
               type="button"
               onClick={() => handleSaveConfiguration()}
               disabled={isSaving}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-4 py-2 text-xs font-semibold text-canvas transition-colors hover:bg-emerald-400 active:scale-[0.98] disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-4 py-2 text-xs font-semibold text-canvas transition hover:bg-emerald-400 active:scale-[0.98] disabled:opacity-50"
             >
               {isSaving ? (
                 <>
@@ -585,7 +585,7 @@ function ControlCenterContent() {
               </div>
 
               {/* 1. Min 4-Pillar Signal Score (Slider + 4 Segmented Buttons) */}
-              <div className="space-y-2.5">
+              <div className="space-y-3">
                 <div className="flex items-center justify-between">
                   <label className="text-sm font-medium text-ink">
                     Min 4-Pillar Signal Score
@@ -621,7 +621,7 @@ function ControlCenterContent() {
                         key={preset.value}
                         type="button"
                         onClick={() => updateField("min_score", preset.value)}
-                        className={`rounded-lg border px-2.5 py-1.5 font-mono text-xs font-medium transition-colors ${
+                        className={`rounded-lg border px-2.5 py-1.5 font-mono text-xs font-medium transition ${
                           active
                             ? "border-emerald-500/50 bg-emerald-500/10 text-emerald-300"
                             : "border-edge bg-canvas text-ink-muted hover:border-edge-strong hover:text-ink"
@@ -655,7 +655,7 @@ function ControlCenterContent() {
                         onClick={() =>
                           updateField("min_wall_usd", preset.value)
                         }
-                        className={`rounded-lg border px-3 py-2 font-mono text-xs font-semibold transition-colors ${
+                        className={`rounded-lg border px-3 py-2 font-mono text-xs font-semibold transition ${
                           active
                             ? "border-emerald-500/50 bg-emerald-500/10 text-emerald-300"
                             : "border-edge bg-canvas text-ink-muted hover:border-edge-strong hover:text-ink"
@@ -694,7 +694,7 @@ function ControlCenterContent() {
                             proximity_pct: preset.value,
                           }));
                         }}
-                        className={`rounded-lg border px-3 py-2 font-mono text-xs font-semibold transition-colors ${
+                        className={`rounded-lg border px-3 py-2 font-mono text-xs font-semibold transition ${
                           active
                             ? "border-emerald-500/50 bg-emerald-500/10 text-emerald-300"
                             : "border-edge bg-canvas text-ink-muted hover:border-edge-strong hover:text-ink"
@@ -741,7 +741,7 @@ function ControlCenterContent() {
                           onClick={() =>
                             updateField("telegram_min_wall_usd", preset.value)
                           }
-                          className={`rounded-lg border px-3 py-1.5 font-mono text-xs font-semibold transition-colors ${
+                          className={`rounded-lg border px-3 py-1.5 font-mono text-xs font-semibold transition ${
                             active
                               ? "border-emerald-500/50 bg-emerald-500/10 text-emerald-300"
                               : "border-edge bg-canvas text-ink-muted hover:border-edge-strong hover:text-ink"
@@ -765,7 +765,7 @@ function ControlCenterContent() {
                 <button
                   type="button"
                   onClick={handleEnableAllStrategies}
-                  className="rounded border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-400 transition-colors hover:bg-emerald-500/15"
+                  className="rounded border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-400 transition hover:bg-emerald-500/15"
                 >
                   Enable All
                 </button>
@@ -787,7 +787,7 @@ function ControlCenterContent() {
                         key={tf}
                         type="button"
                         onClick={() => handleToggleTimeframe(tf)}
-                        className={`rounded-lg border px-3 py-1.5 font-mono text-xs font-semibold uppercase transition-colors ${
+                        className={`rounded-lg border px-3 py-1.5 font-mono text-xs font-semibold uppercase transition ${
                           active
                             ? "border-emerald-500/50 bg-emerald-500/10 text-emerald-300"
                             : "border-edge bg-canvas text-ink-muted hover:border-edge-strong hover:text-ink"
@@ -818,7 +818,7 @@ function ControlCenterContent() {
                         key={pattern}
                         type="button"
                         onClick={() => handleTogglePattern(pattern)}
-                        className={`truncate rounded-lg border px-2.5 py-1.5 text-left text-xs font-medium transition-colors ${
+                        className={`truncate rounded-lg border px-2.5 py-1.5 text-left text-xs font-medium transition ${
                           active
                             ? "border-emerald-500/50 bg-emerald-500/10 text-emerald-300"
                             : "border-edge bg-canvas text-ink-muted hover:border-edge-strong hover:text-ink"
@@ -836,7 +836,7 @@ function ControlCenterContent() {
           {/* Right Column (40%): TOKEN BLACKLIST, VIP KEY GENERATOR, GUARDS & PACING */}
           <div className="min-w-0 space-y-4">
             {/* TOKEN BLACKLIST Card */}
-            <section className="card space-y-3.5 p-4 sm:p-5">
+            <section className="card space-y-4 p-4 sm:p-5">
               <div className="flex items-center justify-between border-b border-edge pb-3">
                 <h2 className="text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-muted">
                   Token Blacklist
@@ -864,7 +864,7 @@ function ControlCenterContent() {
                   type="button"
                   disabled={isUpdatingBlacklist || !blacklistInput.trim()}
                   onClick={() => handleBlacklistAction(blacklistInput, "add")}
-                  className="rounded-lg border border-edge bg-panel-2 px-3.5 py-1.5 text-xs font-semibold text-ink transition-colors hover:border-edge-strong hover:bg-panel-3 disabled:opacity-40"
+                  className="rounded-lg border border-edge bg-panel-2 px-4 py-1.5 text-xs font-semibold text-ink transition hover:border-edge-strong hover:bg-panel-3 disabled:opacity-40"
                 >
                   Add
                 </button>
@@ -899,7 +899,7 @@ function ControlCenterContent() {
             </section>
 
             {/* VIP KEY GENERATOR Card */}
-            <section className="card space-y-3.5 p-4 sm:p-5">
+            <section className="card space-y-4 p-4 sm:p-5">
               <div className="flex items-center justify-between border-b border-edge pb-3">
                 <h2 className="text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-muted">
                   VIP Key Generator
@@ -922,7 +922,7 @@ function ControlCenterContent() {
                   type="button"
                   disabled={isGeneratingKey}
                   onClick={() => handleGenerateVipKey("7d_trial")}
-                  className="rounded-lg border border-edge bg-panel-2 px-3 py-2 text-xs font-semibold text-ink transition-colors hover:border-edge-strong hover:bg-panel-3 disabled:opacity-50"
+                  className="rounded-lg border border-edge bg-panel-2 px-3 py-2 text-xs font-semibold text-ink transition hover:border-edge-strong hover:bg-panel-3 disabled:opacity-50"
                 >
                   7-Day - $5
                 </button>
@@ -931,7 +931,7 @@ function ControlCenterContent() {
                   type="button"
                   disabled={isGeneratingKey}
                   onClick={() => handleGenerateVipKey("30d_monthly")}
-                  className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-xs font-semibold text-emerald-400 transition-colors hover:bg-emerald-500/15 disabled:opacity-50"
+                  className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-xs font-semibold text-emerald-400 transition hover:bg-emerald-500/15 disabled:opacity-50"
                 >
                   30-Day - $15
                 </button>
@@ -1019,7 +1019,7 @@ function ControlCenterContent() {
                 </h2>
               </div>
 
-              <div className="space-y-2.5">
+              <div className="space-y-3">
                 <div className="flex items-center justify-between text-xs">
                   <span className="text-ink">
                     Smart Money Concepts (BoS &amp; OB)
@@ -1077,7 +1077,7 @@ function ControlCenterContent() {
                   <label className="block text-[11px] text-ink-muted">
                     Signal Cooldown
                   </label>
-                  <div className="mt-1 flex items-center rounded-lg border border-edge bg-canvas px-2.5 py-1.5 transition-colors focus-within:border-emerald-500/60">
+                  <div className="mt-1 flex items-center rounded-lg border border-edge bg-canvas px-2.5 py-1.5 transition focus-within:border-emerald-500/60">
                     <input
                       type="number"
                       min={5}
@@ -1098,7 +1098,7 @@ function ControlCenterContent() {
                   <label className="block text-[11px] text-ink-muted">
                     Wall Cooldown
                   </label>
-                  <div className="mt-1 flex items-center rounded-lg border border-edge bg-canvas px-2.5 py-1.5 transition-colors focus-within:border-emerald-500/60">
+                  <div className="mt-1 flex items-center rounded-lg border border-edge bg-canvas px-2.5 py-1.5 transition focus-within:border-emerald-500/60">
                     <input
                       type="number"
                       min={5}
@@ -1122,7 +1122,7 @@ function ControlCenterContent() {
                   <label className="block text-[11px] text-ink-muted">
                     Max / Cycle
                   </label>
-                  <div className="mt-1 flex items-center rounded-lg border border-edge bg-canvas px-2.5 py-1.5 transition-colors focus-within:border-emerald-500/60">
+                  <div className="mt-1 flex items-center rounded-lg border border-edge bg-canvas px-2.5 py-1.5 transition focus-within:border-emerald-500/60">
                     <input
                       type="number"
                       min={1}
@@ -1149,7 +1149,7 @@ function ControlCenterContent() {
                   type="button"
                   onClick={handleResetTelemetryClick}
                   disabled={isWiping}
-                  className={`flex w-full items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors disabled:opacity-50 ${
+                  className={`flex w-full items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition disabled:opacity-50 ${
                     confirmWipe
                       ? "border-amber-400 bg-amber-400 text-canvas"
                       : "border-rose-500/25 bg-rose-500/[0.06] text-rose-400 hover:bg-rose-500/15"

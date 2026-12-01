@@ -20,28 +20,24 @@ interface StatsCardsProps {
   isLoading: boolean;
 }
 
-type Accent = "cyan" | "emerald" | "amber" | "violet";
+type Accent = "cyan" | "emerald" | "amber" | "teal";
 
-const ACCENTS: Record<Accent, { wash: string; icon: string; line: string }> = {
+const ACCENTS: Record<Accent, { wash: string; icon: string }> = {
   cyan: {
     wash: "from-cyan-400/[0.07]",
     icon: "text-cyan-400 bg-cyan-400/10",
-    line: "via-cyan-400/40",
   },
   emerald: {
     wash: "from-emerald-400/[0.07]",
     icon: "text-emerald-400 bg-emerald-400/10",
-    line: "via-emerald-400/40",
   },
   amber: {
     wash: "from-amber-400/[0.06]",
     icon: "text-amber-400 bg-amber-400/10",
-    line: "via-amber-400/40",
   },
-  violet: {
-    wash: "from-violet-400/[0.07]",
-    icon: "text-violet-400 bg-violet-400/10",
-    line: "via-violet-400/40",
+  teal: {
+    wash: "from-teal-400/[0.06]",
+    icon: "text-teal-400 bg-teal-400/10",
   },
 };
 
@@ -65,11 +61,8 @@ function KpiCard({
   const a = ACCENTS[accent];
   return (
     <div
-      className={`group card card-hover relative overflow-hidden bg-gradient-to-br ${a.wash} to-transparent to-60% px-4 pb-3 pt-3.5 hover:-translate-y-0.5`}
+      className={`card relative overflow-hidden bg-gradient-to-br ${a.wash} to-transparent to-60% p-4`}
     >
-      <div
-        className={`pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent ${a.line} to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100`}
-      />
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex items-center gap-1.5">
@@ -80,11 +73,11 @@ function KpiCard({
             </span>
             <p className="truncate text-xs font-medium text-ink-muted">{label}</p>
           </div>
-          <div className="mt-2.5">{children}</div>
+          <div className="mt-3">{children}</div>
         </div>
         {aside}
       </div>
-      <div className="mt-3 flex items-center justify-between gap-2 border-t border-edge/70 pt-2.5 text-[11px]">
+      <div className="mt-3 flex items-center justify-between gap-2 border-t border-edge/70 pt-3 text-[11px]">
         <span className="truncate text-ink-muted">{footerLabel}</span>
         <span className="shrink-0 font-mono font-medium text-ink">{footerValue}</span>
       </div>
@@ -129,9 +122,14 @@ export default function StatsCards({
   const avgDd = stats?.avg_max_drawdown_pct ?? 0;
   const finalizedCount = stats?.finalized ?? 0;
 
+  // Without stats from the backend, show "—" rather than a 0.0% that
+  // reads like a real (and terrible) result.
+  const hasStats = stats !== null;
+  const pct = (v: number, digits = 1) => (hasStats ? `${v.toFixed(digits)}%` : "—");
+
   if (isLoading && !stats) {
     return (
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {[1, 2, 3, 4].map((i) => (
           <div key={i} className="card h-[132px] animate-pulse p-4">
             <div className="h-3 w-24 rounded bg-panel-3" />
@@ -145,18 +143,20 @@ export default function StatsCards({
   }
 
   return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
       {/* KPI 1: Total Signals & Finalized Count */}
       <KpiCard
         label="Total Signals · 7D"
         icon={Zap}
         accent="cyan"
         footerLabel="Finalized outcomes"
-        footerValue={<span className="text-emerald-400">{finalizedCount} tracked</span>}
+        footerValue={<span className="text-emerald-400">{hasStats ? `${finalizedCount} tracked` : "—"}</span>}
       >
         <div className="flex flex-wrap items-baseline gap-2">
           <span className="font-mono text-[26px] font-semibold leading-none tracking-tight text-ink">
-            {(stats?.total_signals ?? signalsTodayCount).toLocaleString()}
+            {hasStats
+              ? (stats?.total_signals ?? signalsTodayCount).toLocaleString()
+              : "—"}
           </span>
           <DeltaChip tone="up">+{signalsTodayCount} today</DeltaChip>
         </div>
@@ -170,18 +170,22 @@ export default function StatsCards({
         footerLabel={
           <>
             Wall-backed WR{" "}
-            <span className="font-mono text-cyan-400">{wallWinRate.toFixed(1)}%</span>
+            <span className="font-mono text-cyan-400">{pct(wallWinRate)}</span>
           </>
         }
-        footerValue={`TP2 ${tp2Rate.toFixed(1)}%`}
+        footerValue={`TP2 ${pct(tp2Rate)}`}
       >
         <div className="flex flex-wrap items-baseline gap-2">
-          <span className="font-mono text-[26px] font-semibold leading-none tracking-tight text-emerald-400">
-            {winRate.toFixed(1)}%
+          <span
+            className={`font-mono text-[26px] font-semibold leading-none tracking-tight ${
+              hasStats ? "text-emerald-400" : "text-ink"
+            }`}
+          >
+            {pct(winRate)}
           </span>
           <DeltaChip tone="up">
             <ArrowUpRight className="h-3 w-3" />
-            TP1 {tp1Rate.toFixed(1)}%
+            TP1 {pct(tp1Rate)}
           </DeltaChip>
         </div>
       </KpiCard>
@@ -192,18 +196,18 @@ export default function StatsCards({
         icon={ShieldCheck}
         accent="amber"
         footerLabel="Stopped out (SL)"
-        footerValue={<span className="text-rose-400">{slRate.toFixed(1)}%</span>}
+        footerValue={<span className="text-rose-400">{pct(slRate)}</span>}
       >
         <div className="flex flex-wrap items-baseline gap-2">
           <span className="font-mono text-[26px] font-semibold leading-none tracking-tight text-ink">
-            {breakevenRate.toFixed(1)}%
+            {pct(breakevenRate)}
           </span>
           <DeltaChip tone="neutral">
-            {(winRate + breakevenRate).toFixed(1)}% safe
+            {pct(winRate + breakevenRate)} safe
           </DeltaChip>
         </div>
         {/* Outcome distribution bar */}
-        <div className="mt-2.5 flex h-1 w-full overflow-hidden rounded-full bg-panel-3">
+        <div className="mt-3 flex h-1 w-full overflow-hidden rounded-full bg-panel-3">
           <div
             className="h-full bg-emerald-400"
             style={{ width: `${Math.min(100, Math.max(0, winRate))}%` }}
@@ -223,21 +227,21 @@ export default function StatsCards({
       <KpiCard
         label="Avg Max Gain (MFE)"
         icon={TrendingUp}
-        accent="violet"
+        accent="teal"
         footerLabel="Avg risk-to-reward"
         footerValue={
-          <span className="text-violet-300">
+          <span className="text-teal-300">
             1 : {Math.abs(avgDd) > 0 ? (avgGain / Math.abs(avgDd)).toFixed(2) : "—"}
           </span>
         }
       >
         <div className="flex flex-wrap items-baseline gap-2">
           <span className="font-mono text-[26px] font-semibold leading-none tracking-tight text-ink">
-            +{avgGain.toFixed(2)}%
+            {hasStats ? `+${avgGain.toFixed(2)}%` : "—"}
           </span>
           <DeltaChip tone="down">
             <ArrowDownRight className="h-3 w-3" />
-            {avgDd.toFixed(2)}% DD
+            {pct(avgDd, 2)} DD
           </DeltaChip>
         </div>
       </KpiCard>

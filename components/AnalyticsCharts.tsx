@@ -2,6 +2,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
+import { useReducedMotion } from "framer-motion";
 import {
   Signal,
   SignalStats,
@@ -27,7 +28,7 @@ import {
   Clock,
   LineChart as LineChartIcon,
 } from "lucide-react";
-import { EmptyState, LoadingState } from "@/components/ui/EmptyState";
+import { EmptyState } from "@/components/ui/EmptyState";
 
 interface AnalyticsChartsProps {
   signals: Signal[];
@@ -79,9 +80,9 @@ function ChartCard({
   children: React.ReactNode;
 }) {
   return (
-    <div className="card card-hover p-4">
+    <div className="card p-4">
       <div className="mb-3 flex items-start justify-between gap-3">
-        <div className="flex min-w-0 items-start gap-2.5">
+        <div className="flex min-w-0 items-start gap-3">
           <div
             className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${iconClass}`}
           >
@@ -131,7 +132,7 @@ function BreakdownRow({
 }) {
   const tone = getWinRateTone(wr);
   return (
-    <div className="rounded-lg border border-edge/60 bg-canvas/40 px-3 py-2 text-[11px] transition-colors hover:border-edge-strong hover:bg-panel-2">
+    <div className="rounded-lg border border-edge/60 bg-canvas/40 px-3 py-2 text-[11px] transition hover:border-edge-strong hover:bg-panel-2">
       <div className="flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-1.5">
           <span className={`truncate ${labelClass}`}>{label}</span>
@@ -162,6 +163,11 @@ export default function AnalyticsCharts({
   isLoading,
 }: AnalyticsChartsProps) {
   const [mountedDate, setMountedDate] = useState<Date | null>(null);
+  // Each curve draws in once, the first time it has data. After that the
+  // animation is switched off so live WebSocket updates repaint instantly
+  // instead of replaying the reveal on every tick.
+  const [drawn, setDrawn] = useState({ winRate: false, equity: false });
+  const reduceMotion = useReducedMotion();
 
   useEffect(() => {
     const initId = setTimeout(() => setMountedDate(new Date(getSyncedNowMs())), 0);
@@ -314,7 +320,15 @@ export default function AnalyticsCharts({
 
   const renderPlaceholder = () =>
     isBooting ? (
-      <LoadingState label="Syncing performance data…" className="h-full" />
+      <div aria-label="Loading chart" className="flex h-full items-end gap-2 pb-6 pl-8 pr-2">
+        {[38, 52, 44, 63, 57, 71, 66].map((h, i) => (
+          <div
+            key={i}
+            className="flex-1 animate-pulse rounded-sm bg-panel-3/50"
+            style={{ height: `${h}%`, animationDelay: `${i * 60}ms` }}
+          />
+        ))}
+      </div>
     ) : (
       <EmptyState
         bare
@@ -329,7 +343,7 @@ export default function AnalyticsCharts({
   return (
     <div className="space-y-3">
       {/* Row 1: 2 Big Charts */}
-      <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {/* Chart 1: 7-Day Win-Rate Trajectory */}
         <ChartCard
           icon={TrendingUp}
@@ -394,6 +408,12 @@ export default function AnalyticsCharts({
                   strokeWidth={2}
                   fill="url(#winRateAreaFill)"
                   connectNulls
+                  isAnimationActive={!reduceMotion && !drawn.winRate}
+                  animationDuration={900}
+                  animationEasing="ease-out"
+                  onAnimationEnd={() =>
+                    setDrawn((d) => (d.winRate ? d : { ...d, winRate: true }))
+                  }
                   dot={{ r: 2.5, fill: "#22d3ee", stroke: "#181A20", strokeWidth: 1.5 }}
                   activeDot={{
                     r: 4,
@@ -473,6 +493,13 @@ export default function AnalyticsCharts({
                   strokeWidth={2}
                   fill="url(#equityAreaFill)"
                   dot={false}
+                  isAnimationActive={!reduceMotion && !drawn.equity}
+                  animationDuration={900}
+                  animationBegin={80}
+                  animationEasing="ease-out"
+                  onAnimationEnd={() =>
+                    setDrawn((d) => (d.equity ? d : { ...d, equity: true }))
+                  }
                   activeDot={{
                     r: 4,
                     fill: equityColor,
@@ -488,8 +515,8 @@ export default function AnalyticsCharts({
 
       {/* Row 2: Compact Pattern & Timeframe Breakdown */}
       {Boolean(stats?.by_structure?.length || stats?.by_timeframe?.length) && (
-        <div className="grid grid-cols-1 gap-3 lg:grid-cols-12">
-          <div className="card px-4 py-3.5 lg:col-span-7">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+          <div className="card px-4 py-4 lg:col-span-7">
             <div className="mb-3 flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Layers className="h-3.5 w-3.5 text-emerald-400" />
@@ -518,7 +545,7 @@ export default function AnalyticsCharts({
             </div>
           </div>
 
-          <div className="card px-4 py-3.5 lg:col-span-5">
+          <div className="card px-4 py-4 lg:col-span-5">
             <div className="mb-3 flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Clock className="h-3.5 w-3.5 text-cyan-400" />

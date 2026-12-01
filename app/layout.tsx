@@ -5,6 +5,7 @@ import "./globals.css";
 import Navbar from "@/components/Navbar";
 import { DashboardSocketProvider } from "@/context/DashboardSocketContext";
 import { ToastProvider } from "@/components/ui/Toast";
+import { MotionProvider } from "@/components/ui/Segmented";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -41,13 +42,15 @@ export default function RootLayout({
     >
       <body className="min-h-screen bg-canvas font-sans text-ink antialiased">
         <DashboardSocketProvider>
-          <ToastProvider>
-            {/* Sticky Global Navigation Bar */}
-            <Navbar />
+          <MotionProvider>
+            <ToastProvider>
+              {/* Sticky Global Navigation Bar */}
+              <Navbar />
 
-            {/* Main Route View */}
-            <div className="relative">{children}</div>
-          </ToastProvider>
+              {/* Main Route View */}
+              <div className="relative">{children}</div>
+            </ToastProvider>
+          </MotionProvider>
         </DashboardSocketProvider>
       </body>
     </html>

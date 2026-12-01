@@ -62,7 +62,7 @@ export function VipAccessGate({ children }: { children: React.ReactNode }) {
       <div className="w-full max-w-2xl rounded-xl border border-edge bg-panel p-5 sm:p-6">
         {/* Top Badge & Header */}
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-3">
             <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-amber-500/30 bg-amber-500/10 text-amber-400">
               <Lock className="h-4 w-4" />
             </div>
@@ -81,9 +81,9 @@ export function VipAccessGate({ children }: { children: React.ReactNode }) {
         </div>
 
         {/* 2-Column VIP Pricing Grid */}
-        <div className="mt-5 grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+        <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
           {/* Card 1: 7-Day Trial Pass */}
-          <div className="flex flex-col justify-between rounded-xl border border-edge bg-canvas p-4 transition-colors hover:border-edge-strong">
+          <div className="flex flex-col justify-between rounded-xl border border-edge bg-canvas p-4 transition hover:border-edge-strong">
             <div>
               <div className="flex items-center justify-between">
                 <span className="inline-flex items-center gap-1 rounded border border-edge bg-panel-2 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-ink">
@@ -95,7 +95,7 @@ export function VipAccessGate({ children }: { children: React.ReactNode }) {
                 </span>
               </div>
 
-              <div className="mt-2.5 flex items-baseline gap-1.5">
+              <div className="mt-3 flex items-baseline gap-1.5">
                 <span className="font-mono text-2xl font-semibold text-ink">
                   $5
                 </span>
@@ -125,7 +125,7 @@ export function VipAccessGate({ children }: { children: React.ReactNode }) {
               href={TRIAL_TG_LINK}
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-4 flex w-full items-center justify-center gap-1.5 rounded-lg border border-edge bg-panel-2 px-3 py-2 text-xs font-bold text-ink transition-colors hover:border-edge-strong hover:bg-panel-3"
+              className="mt-4 flex w-full items-center justify-center gap-1.5 rounded-lg border border-edge bg-panel-2 px-3 py-2 text-xs font-bold text-ink transition hover:border-edge-strong hover:bg-panel-3"
             >
               <span>Get 7-Day Trial ($5)</span>
               <ArrowUpRight className="h-3.5 w-3.5 text-amber-400" />
@@ -149,7 +149,7 @@ export function VipAccessGate({ children }: { children: React.ReactNode }) {
                 </span>
               </div>
 
-              <div className="mt-2.5 flex items-baseline gap-1.5">
+              <div className="mt-3 flex items-baseline gap-1.5">
                 <span className="font-mono text-2xl font-semibold text-ink">
                   $15
                 </span>
@@ -179,7 +179,7 @@ export function VipAccessGate({ children }: { children: React.ReactNode }) {
               href={MONTHLY_TG_LINK}
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-4 flex w-full items-center justify-center gap-1.5 rounded-lg bg-emerald-500 px-3 py-2 text-xs font-semibold text-canvas transition-colors hover:bg-emerald-400"
+              className="mt-4 flex w-full items-center justify-center gap-1.5 rounded-lg bg-emerald-500 px-3 py-2 text-xs font-semibold text-canvas transition hover:bg-emerald-400"
             >
               <span>Get Monthly VIP ($15)</span>
               <ArrowUpRight className="h-3.5 w-3.5" />
@@ -204,14 +204,14 @@ export function VipAccessGate({ children }: { children: React.ReactNode }) {
                 onChange={(e) => setInputKey(e.target.value)}
                 placeholder="e.g. AW-7D-XXXXXX or AW-30D-XXXXXX"
                 autoComplete="off"
-                className="w-full rounded-lg border border-edge bg-panel py-2.5 pl-9 pr-3 font-mono text-xs text-ink placeholder:text-ink-subtle focus:border-emerald-500/60 focus:outline-none"
+                className="w-full rounded-lg border border-edge bg-panel py-3 pl-9 pr-3 font-mono text-xs text-ink placeholder:text-ink-subtle focus:border-emerald-500/60 focus:outline-none"
               />
             </div>
 
             <button
               type="submit"
               disabled={isVerifying}
-              className="inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-500 px-5 py-2.5 text-xs font-semibold text-canvas transition-colors hover:bg-emerald-400 disabled:opacity-50"
+              className="inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-500 px-5 py-3 text-xs font-semibold text-canvas transition hover:bg-emerald-400 disabled:opacity-50"
             >
               {isVerifying ? (
                 <>
@@ -236,10 +236,10 @@ export function VipAccessGate({ children }: { children: React.ReactNode }) {
         </form>
 
         {/* Bottom Telegram Support & Back Link */}
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-edge pt-3.5 text-xs">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-edge pt-4 text-xs">
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 font-medium text-ink-muted transition-colors hover:text-ink"
+            className="inline-flex items-center gap-1.5 font-medium text-ink-muted transition hover:text-ink"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             <span>Back to Public Performance Overview</span>
@@ -249,7 +249,7 @@ export function VipAccessGate({ children }: { children: React.ReactNode }) {
             href={`https://t.me/${TELEGRAM_USERNAME}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 font-semibold text-emerald-400 transition-colors hover:text-emerald-300"
+            className="inline-flex items-center gap-1 font-semibold text-emerald-400 transition hover:text-emerald-300"
           >
             <span>Contact @{TELEGRAM_USERNAME} on Telegram</span>
             <ArrowUpRight className="h-3.5 w-3.5" />
@@ -325,7 +325,7 @@ export function AdminPinGate({ children }: { children: React.ReactNode }) {
                 onChange={(e) => setInputKey(e.target.value)}
                 placeholder="Enter Admin Secret Key..."
                 autoComplete="off"
-                className="w-full rounded-lg border border-edge bg-canvas py-2.5 pl-9 pr-3 text-xs text-ink placeholder:text-ink-subtle focus:border-emerald-500/60 focus:outline-none"
+                className="w-full rounded-lg border border-edge bg-canvas py-3 pl-9 pr-3 text-xs text-ink placeholder:text-ink-subtle focus:border-emerald-500/60 focus:outline-none"
               />
             </div>
           </div>
@@ -340,7 +340,7 @@ export function AdminPinGate({ children }: { children: React.ReactNode }) {
           <button
             type="submit"
             disabled={isVerifying}
-            className="flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-500 px-4 py-2.5 text-xs font-semibold text-canvas transition-colors hover:bg-emerald-400 disabled:opacity-50"
+            className="flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-500 px-4 py-3 text-xs font-semibold text-canvas transition hover:bg-emerald-400 disabled:opacity-50"
           >
             {isVerifying ? (
               <>
@@ -359,7 +359,7 @@ export function AdminPinGate({ children }: { children: React.ReactNode }) {
         <div className="mt-4 border-t border-edge pt-3">
           <Link
             href="/"
-            className="flex items-center justify-center gap-1.5 py-1 text-xs font-medium text-ink-muted transition-colors hover:text-ink"
+            className="flex items-center justify-center gap-1.5 py-1 text-xs font-medium text-ink-muted transition hover:text-ink"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             <span>Back to Public Performance Overview</span>

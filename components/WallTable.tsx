@@ -13,6 +13,7 @@ import {
 } from "@/types/types";
 import { WallCardsSkeleton } from "./Skeletons";
 import { EmptyState } from "./ui/EmptyState";
+import { SegmentPill, segmentClass } from "./ui/Segmented";
 import {
   ArrowUpDown,
   Layers,
@@ -26,6 +27,8 @@ interface WallTableProps {
   selectedSymbol?: string;
   onSelectSymbol?: (symbol: string) => void;
   onBlacklist?: (symbol: string) => Promise<void>;
+  /** True when the live feed itself has no walls (vs. all filtered out) */
+  scanning?: boolean;
 }
 
 type SortKey =
@@ -46,6 +49,7 @@ export default function WallTable({
   isLoading,
   selectedSymbol,
   onSelectSymbol,
+  scanning = false,
 }: WallTableProps) {
   const [sortKey, setSortKey] = useState<SortKey>("newest");
   const [nowMs, setNowMs] = useState<number>(0);
@@ -167,13 +171,11 @@ export default function WallTable({
               <button
                 key={key}
                 onClick={() => setSortKey(key)}
-                className={`rounded-md px-2.5 py-1 font-medium transition-colors ${
-                  sortKey === key
-                    ? "bg-panel-3 text-ink shadow-sm"
-                    : "text-ink-muted hover:text-ink"
-                }`}
+                className={segmentClass(sortKey === key)}
+                aria-pressed={sortKey === key}
               >
-                {label}
+                {sortKey === key && <SegmentPill id="walls-sort" />}
+                <span className="relative">{label}</span>
               </button>
             ))}
           </div>
@@ -182,17 +184,25 @@ export default function WallTable({
 
       {/* 3-Column Grid Layout for Walls */}
       {isLoading && sortedWalls.length === 0 ? (
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
           <WallCardsSkeleton count={6} />
         </div>
       ) : sortedWalls.length === 0 ? (
-        <EmptyState
-          icon={Layers}
-          title="No walls match your filters"
-          description="No active Binance bid walls currently meet the synced Control Center score & size thresholds. Try lowering the min score or wall size."
-        />
+        scanning ? (
+          <EmptyState
+            live
+            title="Scanning order books…"
+            description="No Binance bid walls are live right now. Institutional walls appear here the moment the scanner detects them."
+          />
+        ) : (
+          <EmptyState
+            icon={Layers}
+            title="No walls match your filters"
+            description="Live walls exist, but none meet the current score, size and distance thresholds. Try a lower min score or wall size."
+          />
+        )
       ) : (
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
           <AnimatePresence initial={false}>
             {sortedWalls.map((wall) => {
               const cleanSym = wall.symbol.trim().toUpperCase();
@@ -257,20 +267,16 @@ export default function WallTable({
                       onSelectSymbol(cleanSym);
                     }
                   }}
-                  className={`group card card-hover relative flex cursor-pointer flex-col justify-between overflow-hidden p-3.5 hover:-translate-y-0.5 hover:shadow-md hover:shadow-black/20 ${
+                  className={`group card card-hover relative flex cursor-pointer flex-col justify-between overflow-hidden p-4 lift ${
                     isSelected
-                      ? "!border-emerald-500/60 !bg-panel-2"
+                      ? "!border-emerald-500/50 !bg-emerald-500/[0.04]"
                       : isNewWall
                       ? "border-emerald-500/30"
                       : ""
                   }`}
                 >
-                  {isSelected && (
-                    <span className="absolute inset-y-3 left-0 w-[2px] rounded-r bg-emerald-400" />
-                  )}
-
                   {/* Header: Symbol + Mid Price & USD Value + Distance */}
-                  <div className="flex items-start justify-between gap-2 border-b border-edge/70 pb-2.5">
+                  <div className="flex items-start justify-between gap-2 border-b border-edge/70 pb-3">
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-1.5">
                         <span className="relative flex h-2 w-2 shrink-0">
@@ -282,7 +288,7 @@ export default function WallTable({
                         <Link
                           href={`/coin/${encodeURIComponent(cleanSym)}`}
                           onClick={(e) => e.stopPropagation()}
-                          className="inline-flex items-center gap-1 text-[15px] font-semibold tracking-tight text-ink transition-colors hover:text-emerald-300"
+                          className="inline-flex items-center gap-1 text-[15px] font-semibold tracking-tight text-ink transition hover:text-emerald-300"
                         >
                           <span>
                             {cleanSym}
@@ -320,7 +326,7 @@ export default function WallTable({
                   </div>
 
                   {/* Per-Exchange Breakdown */}
-                  <div className="my-2.5 space-y-1 font-mono text-xs">
+                  <div className="my-3 space-y-1 font-mono text-xs">
                     {exWalls.slice(0, 3).map((ew, i) => (
                       <div
                         key={i}
@@ -374,7 +380,7 @@ export default function WallTable({
                       </span>
                     </div>
 
-                    <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-panel-3/60 px-2 py-0.5 text-[10px] font-medium text-ink-muted transition-colors group-hover:bg-emerald-400/10 group-hover:text-emerald-300">
+                    <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-panel-3/60 px-2 py-0.5 text-[10px] font-medium text-ink-muted transition group-hover:bg-emerald-400/10 group-hover:text-emerald-300">
                       <BarChart3 className="h-3 w-3" />
                       <span>Depth</span>
                     </span>

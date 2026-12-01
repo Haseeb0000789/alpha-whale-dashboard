@@ -259,10 +259,10 @@ function LiveWallsContent() {
   };
 
   const chipSelectClass =
-    "appearance-none rounded-lg border border-edge bg-canvas py-1 pl-2.5 pr-7 font-mono text-[11px] font-medium text-ink transition-colors hover:border-edge-strong focus:border-edge-strong focus:outline-none";
+    "appearance-none rounded-lg border border-edge bg-canvas py-1 pl-2.5 pr-7 font-mono text-[11px] font-medium text-ink transition hover:border-edge-strong focus:border-edge-strong focus:outline-none";
 
   return (
-    <main className="mx-auto max-w-[1600px] space-y-3 px-4 pb-28 pt-4 sm:px-6 md:pb-24">
+    <main className="mx-auto max-w-[1600px] space-y-4 px-4 pb-28 pt-4 sm:px-6 md:pb-24">
       {/* Page heading + actions */}
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
@@ -288,13 +288,13 @@ function LiveWallsContent() {
               value={searchSymbol}
               onChange={(e) => setSearchSymbol(e.target.value)}
               placeholder="Search token…"
-              className="w-full rounded-lg border border-edge bg-panel py-1.5 pl-8 pr-2.5 text-xs text-ink placeholder:text-ink-subtle transition-colors focus:border-edge-strong focus:outline-none sm:w-48"
+              className="w-full rounded-lg border border-edge bg-panel py-1.5 pl-8 pr-2.5 text-xs text-ink placeholder:text-ink-subtle transition focus:border-edge-strong focus:outline-none sm:w-48"
             />
           </div>
 
           <button
             onClick={() => setShowDepthDrawer((prev) => !prev)}
-            className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors ${
+            className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${
               showDepthDrawer
                 ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
                 : "border-edge bg-panel text-ink-muted hover:border-edge-strong hover:text-ink"
@@ -316,7 +316,7 @@ function LiveWallsContent() {
             onClick={triggerRefresh}
             title="Refresh Live Walls"
             aria-label="Refresh Live Walls"
-            className="inline-flex shrink-0 items-center justify-center rounded-lg border border-edge bg-panel p-2 text-ink-muted transition-colors hover:border-edge-strong hover:text-ink active:scale-95"
+            className="inline-flex shrink-0 items-center justify-center rounded-lg border border-edge bg-panel p-2 text-ink-muted transition hover:border-edge-strong hover:text-ink active:scale-95"
           >
             <RefreshCw className="h-3.5 w-3.5" />
           </button>
@@ -425,7 +425,7 @@ function LiveWallsContent() {
                   onClick={() => setShowDepthDrawer(false)}
                   title="Close Depth Chart"
                   aria-label="Close Depth Chart"
-                  className="rounded-md p-1 text-ink-subtle transition-colors hover:bg-panel-3 hover:text-ink"
+                  className="rounded-md p-1 text-ink-subtle transition hover:bg-panel-3 hover:text-ink"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -439,6 +439,7 @@ function LiveWallsContent() {
       <WallTable
         walls={filteredWalls}
         isLoading={isInitialLoading}
+        scanning={walls.length === 0}
         selectedSymbol={focusedSym}
         onSelectSymbol={handleSelectWallSymbol}
       />

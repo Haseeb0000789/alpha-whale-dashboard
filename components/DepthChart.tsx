@@ -161,7 +161,7 @@ export default function DepthChart({
   return (
     <div className="card p-4">
       <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
-        <div className="flex min-w-0 items-start gap-2.5">
+        <div className="flex min-w-0 items-start gap-3">
           <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-400/10 text-emerald-400">
             <Layers className="h-4 w-4" />
           </div>

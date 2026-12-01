@@ -86,11 +86,11 @@ export function WallCardsSkeleton({ count = 4 }: { count?: number }) {
       {Array.from({ length: count }).map((_, idx) => (
         <div
           key={idx}
-          className="card animate-pulse p-3.5"
+          className="card animate-pulse p-4"
           style={{ animationDelay: `${idx * 80}ms` }}
         >
           {/* Top Row: Dot, Symbol, Badge | USD value */}
-          <div className="flex items-start justify-between border-b border-edge/70 pb-2.5">
+          <div className="flex items-start justify-between border-b border-edge/70 pb-3">
             <div className="space-y-2">
               <div className="flex items-center gap-2">
                 <div className="h-2 w-2 rounded-full bg-panel-3" />
@@ -106,7 +106,7 @@ export function WallCardsSkeleton({ count = 4 }: { count?: number }) {
           </div>
 
           {/* Exchange rows */}
-          <div className="my-2.5 space-y-1">
+          <div className="my-3 space-y-1">
             <div className="h-7 w-full rounded-md bg-canvas/50" />
             <div className="h-7 w-full rounded-md bg-canvas/40" />
           </div>

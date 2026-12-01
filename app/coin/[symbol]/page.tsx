@@ -40,7 +40,7 @@ import {
 function CoinDetailSkeleton() {
   return (
     <div className="min-h-screen text-ink">
-      <main className="relative mx-auto max-w-[1600px] space-y-3 px-4 pb-28 pt-4 sm:px-6 md:pb-24">
+      <main className="relative mx-auto max-w-[1600px] space-y-4 px-4 pb-28 pt-4 sm:px-6 md:pb-24">
         <div className="card flex h-[76px] animate-pulse items-center gap-3 px-4">
           <div className="h-10 w-10 rounded-lg bg-panel-3" />
           <div className="space-y-2">
@@ -48,7 +48,7 @@ function CoinDetailSkeleton() {
             <div className="h-3 w-64 rounded bg-panel-3/60" />
           </div>
         </div>
-        <div className="grid grid-cols-1 gap-3 lg:grid-cols-12">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
           <div className="card h-[400px] animate-pulse lg:col-span-7" />
           <div className="card h-[400px] animate-pulse lg:col-span-5" />
         </div>
@@ -252,20 +252,20 @@ function CoinDetailContent() {
 
   return (
     <div className="min-h-screen text-ink">
-      <main className="relative mx-auto max-w-[1600px] space-y-3 px-4 pb-28 pt-4 sm:px-6 md:pb-24">
+      <main className="relative mx-auto max-w-[1600px] space-y-4 px-4 pb-28 pt-4 sm:px-6 md:pb-24">
         {/* 1. UNIFIED TOP ROW: Token Name & Live Price (Left) + 3 Inline Token History Cards (Right) */}
-        <div className="card flex flex-col justify-between gap-3.5 px-4 py-3.5 sm:px-5 xl:flex-row xl:items-center">
-          <div className="flex items-center gap-3.5">
+        <div className="card flex flex-col justify-between gap-4 px-4 py-4 sm:px-5 xl:flex-row xl:items-center">
+          <div className="flex items-center gap-4">
             <Link
               href="/signals"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-edge bg-panel-2 text-ink-muted transition-colors hover:border-edge-strong hover:text-ink"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-edge bg-panel-2 text-ink-muted transition hover:border-edge-strong hover:text-ink"
               title="Back to Signals"
             >
               <ArrowLeft className="h-5 w-5" />
             </Link>
 
             <div>
-              <div className="flex flex-wrap items-center gap-2.5">
+              <div className="flex flex-wrap items-center gap-3">
                 <h1 className="text-xl font-semibold tracking-[-0.02em] text-ink sm:text-2xl">
                   {symbol}{" "}
                   <span className="text-sm font-normal text-ink-subtle">
@@ -302,8 +302,8 @@ function CoinDetailContent() {
           </div>
 
           {/* Right: 3 Compact Inline Token History Cards */}
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3 xl:w-auto">
-            <div className="flex items-center justify-between gap-4 rounded-lg border border-edge/70 bg-canvas/50 px-3.5 py-2.5 transition-colors hover:border-edge-strong">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 xl:w-auto">
+            <div className="flex items-center justify-between gap-4 rounded-lg border border-edge/70 bg-canvas/50 px-4 py-3 transition hover:border-edge-strong">
               <div>
                 <span className="block text-[10px] font-medium uppercase tracking-wider text-ink-subtle">
                   {symbol} Win Rate
@@ -324,7 +324,7 @@ function CoinDetailContent() {
               </div>
             </div>
 
-            <div className="flex items-center justify-between gap-4 rounded-lg border border-edge/70 bg-canvas/50 px-3.5 py-2.5 transition-colors hover:border-edge-strong">
+            <div className="flex items-center justify-between gap-4 rounded-lg border border-edge/70 bg-canvas/50 px-4 py-3 transition hover:border-edge-strong">
               <div>
                 <span className="block text-[10px] font-medium uppercase tracking-wider text-ink-subtle">
                   Signals Logged
@@ -343,7 +343,7 @@ function CoinDetailContent() {
               </div>
             </div>
 
-            <div className="flex items-center justify-between gap-4 rounded-lg border border-edge/70 bg-canvas/50 px-3.5 py-2.5 transition-colors hover:border-edge-strong">
+            <div className="flex items-center justify-between gap-4 rounded-lg border border-edge/70 bg-canvas/50 px-4 py-3 transition hover:border-edge-strong">
               <div>
                 <span className="block text-[10px] font-medium uppercase tracking-wider text-ink-subtle">
                   Active Bid Walls
@@ -359,7 +359,7 @@ function CoinDetailContent() {
                   </span>
                 </div>
               </div>
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-purple-400/10 text-purple-400">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-teal-400/10 text-teal-400">
                 <Shield className="h-4 w-4" />
               </div>
             </div>
@@ -367,7 +367,7 @@ function CoinDetailContent() {
         </div>
 
         {/* 2. FULL-VIEW CHARTS ROW */}
-        <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-12">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
           <div className="lg:col-span-7">
             <TradingChart
               symbol={symbol}
@@ -402,7 +402,7 @@ function CoinDetailContent() {
           <div className="-mb-px flex items-center gap-1 overflow-x-auto border-b border-edge px-2 pt-1 no-scrollbar sm:px-3">
             <button
               onClick={() => setActiveTab("signals")}
-              className={`relative flex shrink-0 items-center gap-2 px-3 py-3 text-xs font-medium transition-colors ${
+              className={`relative flex shrink-0 items-center gap-2 px-3 py-3 text-xs font-medium transition ${
                 activeTab === "signals"
                   ? "text-ink"
                   : "text-ink-muted hover:text-ink"
@@ -422,7 +422,7 @@ function CoinDetailContent() {
 
             <button
               onClick={() => setActiveTab("walls")}
-              className={`relative flex shrink-0 items-center gap-2 px-3 py-3 text-xs font-medium transition-colors ${
+              className={`relative flex shrink-0 items-center gap-2 px-3 py-3 text-xs font-medium transition ${
                 activeTab === "walls"
                   ? "text-ink"
                   : "text-ink-muted hover:text-ink"
@@ -487,21 +487,21 @@ function CoinDetailContent() {
                   <table className="w-full min-w-[720px] border-collapse text-left text-xs">
                     <thead className="border-b border-edge text-[10px] font-medium uppercase tracking-wider text-ink-subtle">
                       <tr>
-                        <th className="py-2.5 pl-3">Time</th>
-                        <th className="px-3 py-2.5">Pattern & SMC</th>
-                        <th className="px-3 py-2.5">Timeframe</th>
-                        <th className="px-3 py-2.5">4-Pillar Score</th>
-                        <th className="px-3 py-2.5">Entry</th>
-                        <th className="px-3 py-2.5">Stop Loss</th>
-                        <th className="px-3 py-2.5">TP1 Target</th>
-                        <th className="py-2.5 pr-3 text-right">Status</th>
+                        <th className="py-3 pl-3">Time</th>
+                        <th className="px-3 py-3">Pattern & SMC</th>
+                        <th className="px-3 py-3">Timeframe</th>
+                        <th className="px-3 py-3">4-Pillar Score</th>
+                        <th className="px-3 py-3">Entry</th>
+                        <th className="px-3 py-3">Stop Loss</th>
+                        <th className="px-3 py-3">TP1 Target</th>
+                        <th className="py-3 pr-3 text-right">Status</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-edge/60">
                       {coinData.signals.map((sig, i) => (
                         <tr
                           key={sig.id || i}
-                          className="transition-colors hover:bg-panel-2"
+                          className="transition hover:bg-panel-2"
                         >
                           <td className="py-3 pl-3 font-mono text-ink-muted">
                             {formatSafeRelativeTime(sig.detected_at, nowMs)}
@@ -512,7 +512,7 @@ function CoinDetailContent() {
                                 {formatPatternName(sig.structure)}
                               </span>
                               {sig.smc_bos && (
-                                <span className="inline-flex items-center gap-0.5 rounded bg-violet-400/10 px-1.5 py-0.5 text-[10px] text-violet-300">
+                                <span className="inline-flex items-center gap-0.5 rounded bg-panel-3 px-1.5 py-0.5 text-[10px] text-ink-muted">
                                   <Sparkles className="h-2.5 w-2.5" /> BoS
                                 </span>
                               )}
@@ -561,12 +561,12 @@ function CoinDetailContent() {
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -6 }}
                   transition={{ duration: 0.18 }}
-                  className="grid grid-cols-1 gap-3 md:grid-cols-2"
+                  className="grid grid-cols-1 gap-4 md:grid-cols-2"
                 >
                   {coinData.wall_history.map((w) => (
                     <div
                       key={w.id}
-                      className="card card-hover flex flex-col justify-between bg-canvas/40 p-3.5 hover:-translate-y-0.5"
+                      className="card flex flex-col justify-between bg-canvas/40 p-4"
                     >
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
@@ -588,7 +588,7 @@ function CoinDetailContent() {
                         </span>
                       </div>
 
-                      <div className="mt-2.5 flex items-center justify-between text-xs text-ink-muted">
+                      <div className="mt-3 flex items-center justify-between text-xs text-ink-muted">
                         <span>
                           Wall Level:{" "}
                           <strong className="font-mono font-medium text-ink">
@@ -600,7 +600,7 @@ function CoinDetailContent() {
                         </span>
                       </div>
 
-                      <div className="mt-2.5 space-y-1">
+                      <div className="mt-3 space-y-1">
                         <div className="flex justify-between text-[11px]">
                           <span className="text-ink-muted">Respect Rate</span>
                           <span className="font-mono font-medium text-emerald-400">

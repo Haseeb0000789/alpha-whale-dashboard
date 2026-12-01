@@ -8,6 +8,7 @@ import { useDashboardSocket } from "@/context/DashboardSocketContext";
 import { exportToCSV, SignalCard } from "@/components/SignalTable";
 import { VipAccessGate } from "@/components/AccessGates";
 import { useToast } from "@/components/ui/Toast";
+import { SegmentPill, segmentClass } from "@/components/ui/Segmented";
 import { EmptyState, ghostButtonClass } from "@/components/ui/EmptyState";
 import {
   Signal,
@@ -24,7 +25,6 @@ import {
   RefreshCw,
   ArrowUpDown,
   ChevronDown,
-  Radar,
   SearchX,
   RotateCcw,
 } from "lucide-react";
@@ -270,15 +270,6 @@ function SignalsGridContent() {
     setCustomScoreState(null);
   };
 
-  const segBtn = (active: boolean) =>
-    `flex shrink-0 items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
-      active ? "bg-panel-3 text-ink shadow-sm" : "text-ink-muted hover:text-ink"
-    }`;
-  const miniSegBtn = (active: boolean) =>
-    `shrink-0 rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors ${
-      active ? "bg-panel-3 text-ink shadow-sm" : "text-ink-muted hover:text-ink"
-    }`;
-
   const handleExportCsv = () => {
     exportToCSV(filteredSignals);
     toast(`Exported ${filteredSignals.length} signals to CSV.`, {
@@ -296,9 +287,9 @@ function SignalsGridContent() {
   };
 
   return (
-    <main className="mx-auto max-w-[1600px] space-y-3 px-4 pb-28 pt-4 sm:px-6 md:pb-24">
+    <main className="mx-auto max-w-[1600px] space-y-4 px-4 pb-28 pt-4 sm:px-6 md:pb-24">
       {/* 1. TOP BAR: Market Segmented Control + Outcome Pills */}
-      <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="-mx-4 overflow-x-auto px-4 no-scrollbar sm:mx-0 sm:px-0">
           <div className="flex w-max items-center gap-2">
             {/* Segmented Control */}
@@ -319,10 +310,12 @@ function SignalsGridContent() {
                     setSelectedPattern("ALL");
                   }
                 }}
-                className={segBtn(marketTab === "ALPHA")}
+                className={segmentClass(marketTab === "ALPHA", "md")}
+                aria-pressed={marketTab === "ALPHA"}
               >
-                <span>Alpha Breakouts</span>
-                <span className="rounded bg-canvas/60 px-1.5 font-mono text-[10px] text-ink-muted">
+                {marketTab === "ALPHA" && <SegmentPill id="signals-market" />}
+                <span className="relative">Alpha Breakouts</span>
+                <span className="relative rounded bg-canvas/60 px-1.5 font-mono text-[10px] text-ink-muted">
                   {signals.length}
                 </span>
               </button>
@@ -349,10 +342,12 @@ function SignalsGridContent() {
                     triggerRefresh();
                   }
                 }}
-                className={segBtn(marketTab === "SPOT")}
+                className={segmentClass(marketTab === "SPOT", "md")}
+                aria-pressed={marketTab === "SPOT"}
               >
-                <span>CEX Spot</span>
-                <span className="rounded bg-canvas/60 px-1.5 font-mono text-[10px] text-ink-muted">
+                {marketTab === "SPOT" && <SegmentPill id="signals-market" />}
+                <span className="relative">CEX Spot</span>
+                <span className="relative rounded bg-canvas/60 px-1.5 font-mono text-[10px] text-ink-muted">
                   {activeSpotPool.length}
                 </span>
               </button>
@@ -370,21 +365,30 @@ function SignalsGridContent() {
                 >
                   <button
                     onClick={() => setSpotStyleFilter("ALL")}
-                    className={miniSegBtn(spotStyleFilter === "ALL")}
+                    className={segmentClass(spotStyleFilter === "ALL")}
+                    aria-pressed={spotStyleFilter === "ALL"}
                   >
-                    All <span className="font-mono text-ink-subtle">{outcomeCounts.total}</span>
+                    {spotStyleFilter === "ALL" && <SegmentPill id="signals-spot-style" />}
+                    <span className="relative">All</span>
+                    <span className="relative font-mono text-ink-subtle">{outcomeCounts.total}</span>
                   </button>
                   <button
                     onClick={() => setSpotStyleFilter("SCALP")}
-                    className={miniSegBtn(spotStyleFilter === "SCALP")}
+                    className={segmentClass(spotStyleFilter === "SCALP")}
+                    aria-pressed={spotStyleFilter === "SCALP"}
                   >
-                    Scalp <span className="font-mono text-ink-subtle">{outcomeCounts.scalpCount}</span>
+                    {spotStyleFilter === "SCALP" && <SegmentPill id="signals-spot-style" />}
+                    <span className="relative">Scalp</span>
+                    <span className="relative font-mono text-ink-subtle">{outcomeCounts.scalpCount}</span>
                   </button>
                   <button
                     onClick={() => setSpotStyleFilter("SWING")}
-                    className={miniSegBtn(spotStyleFilter === "SWING")}
+                    className={segmentClass(spotStyleFilter === "SWING")}
+                    aria-pressed={spotStyleFilter === "SWING"}
                   >
-                    Swing <span className="font-mono text-ink-subtle">{outcomeCounts.swingCount}</span>
+                    {spotStyleFilter === "SWING" && <SegmentPill id="signals-spot-style" />}
+                    <span className="relative">Swing</span>
+                    <span className="relative font-mono text-ink-subtle">{outcomeCounts.swingCount}</span>
                   </button>
                 </motion.div>
               )}
@@ -409,7 +413,7 @@ function SignalsGridContent() {
                 <button
                   key={val}
                   onClick={() => setOutcomeFilter(val)}
-                  className={`flex shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-medium transition-colors ${
+                  className={`flex shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-medium transition ${
                     active
                       ? "border-edge-strong bg-panel-2 text-ink"
                       : "border-transparent text-ink-muted hover:bg-panel hover:text-ink"
@@ -441,7 +445,7 @@ function SignalsGridContent() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search symbol or pattern…"
-              className="w-full rounded-lg border border-edge bg-canvas py-1.5 pl-8 pr-2.5 text-xs text-ink placeholder:text-ink-subtle transition-colors focus:border-edge-strong focus:outline-none sm:w-52"
+              className="w-full rounded-lg border border-edge bg-canvas py-1.5 pl-8 pr-2.5 text-xs text-ink placeholder:text-ink-subtle transition focus:border-edge-strong focus:outline-none sm:w-52"
             />
           </div>
 
@@ -453,9 +457,11 @@ function SignalsGridContent() {
                   <button
                     key={tf}
                     onClick={() => setSelectedTf(tf)}
-                    className={miniSegBtn(selectedTf === tf)}
+                    className={segmentClass(selectedTf === tf)}
+                    aria-pressed={selectedTf === tf}
                   >
-                    {tf}
+                    {selectedTf === tf && <SegmentPill id="signals-timeframe" />}
+                    <span className="relative">{tf}</span>
                   </button>
                 ))}
               </div>
@@ -465,7 +471,7 @@ function SignalsGridContent() {
                 <select
                   value={selectedPattern}
                   onChange={(e) => setSelectedPattern(e.target.value)}
-                  className="appearance-none rounded-lg border border-edge bg-canvas py-1.5 pl-8 pr-7 text-xs text-ink transition-colors hover:border-edge-strong focus:border-edge-strong focus:outline-none"
+                  className="appearance-none rounded-lg border border-edge bg-canvas py-1.5 pl-8 pr-7 text-xs text-ink transition hover:border-edge-strong focus:border-edge-strong focus:outline-none"
                 >
                   {PATTERN_FILTER_OPTIONS.map((opt) => (
                     <option key={opt.value} value={opt.value}>
@@ -494,16 +500,18 @@ function SignalsGridContent() {
                 <button
                   key={mode}
                   onClick={() => setSortMode(mode)}
-                  className={miniSegBtn(sortMode === mode)}
+                  className={segmentClass(sortMode === mode)}
+                  aria-pressed={sortMode === mode}
                 >
-                  {label}
+                  {sortMode === mode && <SegmentPill id="signals-sort" />}
+                  <span className="relative">{label}</span>
                 </button>
               ))}
             </div>
 
             <button
               onClick={() => setOnlyReady(!onlyReady)}
-              className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-medium transition-colors ${
+              className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-medium transition ${
                 onlyReady
                   ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
                   : "border-edge bg-canvas text-ink-muted hover:border-edge-strong hover:text-ink"
@@ -543,7 +551,7 @@ function SignalsGridContent() {
               onClick={handleExportCsv}
               disabled={filteredSignals.length === 0}
               title="Export CSV"
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-edge bg-canvas px-2.5 py-1.5 text-[11px] font-medium text-ink-muted transition-colors hover:border-edge-strong hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-edge bg-canvas px-2.5 py-1.5 text-[11px] font-medium text-ink-muted transition hover:border-edge-strong hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
             >
               <Download className="h-3.5 w-3.5" />
               <span>CSV</span>
@@ -563,11 +571,11 @@ function SignalsGridContent() {
       {/* 3. SIGNAL CARDS GRID */}
       <div className="min-h-[480px]">
         {isInitialLoading && baseDataset.length === 0 ? (
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
             {[1, 2, 3, 4, 5, 6].map((n) => (
               <div
                 key={n}
-                className="card h-[212px] animate-pulse p-3.5"
+                className="card h-[212px] animate-pulse p-4"
                 style={{ animationDelay: `${n * 70}ms` }}
               >
                 <div className="flex items-start justify-between">
@@ -588,18 +596,17 @@ function SignalsGridContent() {
           </div>
         ) : filteredSignals.length === 0 ? (
           <EmptyState
-            icon={baseDataset.length === 0 ? Radar : SearchX}
+            icon={SearchX}
+            live={baseDataset.length === 0}
             title={
               baseDataset.length === 0
-                ? marketTab === "SPOT"
-                  ? "Scanning Main CEX Spot Universe"
-                  : "Waiting for Live Alpha Breakouts"
+                ? "Scanning for setups…"
                 : "No signals found for this filter"
             }
             description={
               baseDataset.length === 0
-                ? `Min score ${minScore}+ and active strategy filters are enforced. New setups appear here in real time.`
-                : `0 of ${baseDataset.length} active setups match your current filter selection.`
+                ? `Watching ${marketTab === "SPOT" ? "main CEX spot" : "Binance Alpha"} markets for setups scoring ${minScore}+ on your enabled strategies. New setups appear here the moment they trigger.`
+                : `0 of ${baseDataset.length} active setups match your current filters.`
             }
             action={
               <>
@@ -617,7 +624,7 @@ function SignalsGridContent() {
             }
           />
         ) : (
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
             <AnimatePresence initial={false}>
               {filteredSignals.map((sig, idx) => {
                 const cleanSym = (sig.symbol || "").trim().toUpperCase();

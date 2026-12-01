@@ -112,24 +112,20 @@ function ScoreBadge({ score }: { score: number }) {
   const clamped = Math.min(100, Math.max(0, Math.round(score)));
   const tone =
     clamped >= 80
-      ? { text: "text-emerald-400", ring: "#34d399" }
+      ? "bg-emerald-400/10 text-emerald-400"
       : clamped >= 68
-      ? { text: "text-amber-400", ring: "#fbbf24" }
-      : { text: "text-ink-muted", ring: "#848E9C" };
+      ? "bg-amber-400/10 text-amber-300"
+      : "bg-panel-3/70 text-ink-muted";
 
   return (
     <div
-      className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full"
-      style={{
-        background: `conic-gradient(${tone.ring} ${clamped * 3.6}deg, #2B3139 0deg)`,
-      }}
+      className={`flex shrink-0 flex-col items-end rounded-lg px-2 py-1 ${tone}`}
       title={`Score ${clamped}/100`}
     >
-      <div
-        className={`flex h-[30px] w-[30px] items-center justify-center rounded-full bg-panel font-mono text-[11px] font-semibold transition-colors group-hover:bg-panel-2 ${tone.text}`}
-      >
-        {clamped}
-      </div>
+      <span className="font-mono text-sm font-semibold leading-none">{clamped}</span>
+      <span className="mt-0.5 text-[9px] font-medium uppercase tracking-[0.06em] opacity-70">
+        Score
+      </span>
     </div>
   );
 }
@@ -228,7 +224,7 @@ export function SignalCard({ sig, nowMs, isSpotCard = false, onClick }: SignalCa
           onClick();
         }
       }}
-      className="group card card-hover flex cursor-pointer flex-col justify-between p-3.5 hover:-translate-y-0.5 hover:shadow-md hover:shadow-black/20"
+      className="group card card-hover flex cursor-pointer flex-col justify-between p-4 lift"
     >
       {/* Top Row: Symbol + Pills + Score */}
       <div className="flex items-start justify-between gap-2">
@@ -236,7 +232,7 @@ export function SignalCard({ sig, nowMs, isSpotCard = false, onClick }: SignalCa
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="inline-flex items-center gap-1 text-[15px] font-semibold tracking-tight text-ink">
               <span>{cleanSym}</span>
-              <ArrowUpRight className="h-3.5 w-3.5 text-ink-subtle transition-all group-hover:-translate-y-px group-hover:translate-x-px group-hover:text-ink" />
+              <ArrowUpRight className="h-3.5 w-3.5 text-ink-subtle transition group-hover:-translate-y-px group-hover:translate-x-px group-hover:text-ink" />
             </span>
 
             <span className={pillClass}>{sig.timeframe}</span>
@@ -265,7 +261,7 @@ export function SignalCard({ sig, nowMs, isSpotCard = false, onClick }: SignalCa
       </div>
 
       {/* Middle Row: Pattern Name & Minimal Metrics */}
-      <div className="my-3 space-y-2 border-y border-edge/70 py-2.5">
+      <div className="my-3 space-y-2 border-y border-edge/70 py-3">
         <div className="flex items-center justify-between gap-2">
           <span className="text-[11px] text-ink-muted">Pattern</span>
           <span className="truncate text-xs font-medium text-ink">
@@ -569,7 +565,7 @@ export default function SignalTable({
                       animate={{ opacity: isBeingRemoved ? 0.35 : 1 }}
                       exit={{ opacity: 0 }}
                       onClick={() => onSelectSignal(sig)}
-                      className="group cursor-pointer transition-colors hover:bg-panel-2"
+                      className="group cursor-pointer transition hover:bg-panel-2"
                     >
                       <td className="py-3 pl-4 pr-3">
                         <div className="flex flex-col">

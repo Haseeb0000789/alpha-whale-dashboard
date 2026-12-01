@@ -69,12 +69,12 @@ function NavbarContent() {
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`group relative flex items-center gap-1.5 px-3 text-[13px] font-medium transition-colors ${
+                  className={`group relative flex items-center gap-1.5 px-3 text-[13px] font-medium transition ${
                     active ? "text-ink" : "text-ink-muted hover:text-ink"
                   }`}
                 >
                   <Icon
-                    className={`h-3.5 w-3.5 transition-colors ${
+                    className={`h-3.5 w-3.5 transition ${
                       active
                         ? "text-emerald-400"
                         : "text-ink-subtle group-hover:text-ink-muted"
@@ -102,7 +102,7 @@ function NavbarContent() {
           <button
             onClick={triggerRefresh}
             title="Click to force instant WebSocket sync"
-            className="hidden items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-ink-muted transition-colors hover:bg-panel-2 hover:text-ink lg:flex"
+            className="hidden items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-ink-muted transition hover:bg-panel-2 hover:text-ink lg:flex"
           >
             <span className="relative flex h-2 w-2">
               {isConnected && (
@@ -123,7 +123,7 @@ function NavbarContent() {
             <button
               onClick={logoutAccess}
               title="Click to lock / logout VIP & Admin session"
-              className={`group flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+              className={`group flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
                 authRole === "admin"
                   ? "bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/15"
                   : "bg-amber-500/10 text-amber-300 hover:bg-amber-500/15"
@@ -138,7 +138,7 @@ function NavbarContent() {
           ) : (
             <Link
               href="/signals"
-              className="flex items-center gap-1.5 rounded-lg bg-amber-500/10 px-2.5 py-1.5 text-xs font-semibold text-amber-300 transition-colors hover:bg-amber-500/15"
+              className="flex items-center gap-1.5 rounded-lg bg-amber-500/10 px-2.5 py-1.5 text-xs font-semibold text-amber-300 transition hover:bg-amber-500/15"
             >
               <Lock className="h-3.5 w-3.5" />
               <span>Unlock VIP</span>
@@ -149,7 +149,7 @@ function NavbarContent() {
             href="/settings"
             onClick={() => setMobileMenuOpen(false)}
             title="Control Center"
-            className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors ${
+            className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition ${
               pathname === "/settings"
                 ? "bg-panel-3 text-ink"
                 : "text-ink-muted hover:bg-panel-2 hover:text-ink"
@@ -163,7 +163,7 @@ function NavbarContent() {
             type="button"
             aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-panel-2 hover:text-ink md:hidden"
+            className="flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted transition hover:bg-panel-2 hover:text-ink md:hidden"
           >
             {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
           </button>
@@ -190,7 +190,7 @@ function NavbarContent() {
                     key={item.href}
                     href={item.href}
                     onClick={() => setMobileMenuOpen(false)}
-                    className={`flex items-center justify-between rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
+                    className={`flex items-center justify-between rounded-lg px-3 py-2.5 text-sm font-medium transition ${
                       active
                         ? "bg-panel-2 text-ink"
                         : "text-ink-muted hover:bg-panel hover:text-ink"

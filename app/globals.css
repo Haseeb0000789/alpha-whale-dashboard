@@ -20,11 +20,36 @@
   /* Text */
   --color-ink: #eaecef;
   --color-ink-muted: #848e9c;
-  --color-ink-subtle: #5e6673;
+  /* #7a8494 keeps small text ≥4.5:1 on panel (#5e6673 was ~3:1) */
+  --color-ink-subtle: #7a8494;
 
-  /* Motion */
-  --animate-fade-up: fade-up 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-  --animate-fade-in: fade-in 0.24s ease-out both;
+  /* Motion — strong custom curves (the CSS keywords are too weak).
+     Overriding Tailwind's defaults makes every `transition`/`ease-out`
+     utility use them. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --default-transition-duration: 160ms;
+  --default-transition-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+
+  --animate-fade-up: fade-up 0.28s cubic-bezier(0.23, 1, 0.32, 1) both;
+  --animate-fade-in: fade-in 0.2s ease-out both;
+  --animate-radar: radar-sweep 2.4s linear infinite;
+  --animate-toast-progress: toast-progress linear forwards;
+
+  @keyframes radar-sweep {
+    to {
+      rotate: 360deg;
+    }
+  }
+
+  @keyframes toast-progress {
+    from {
+      scale: 1 1;
+    }
+    to {
+      scale: 0 1;
+    }
+  }
 
   @keyframes fade-up {
     from {
@@ -70,11 +95,28 @@
     text-rendering: optimizeLegibility;
   }
 
-  h1,
+  /* Tracking is size-specific: tighter as type grows, neutral at UI sizes */
+  h1 {
+    letter-spacing: -0.022em;
+    line-height: 1.2;
+  }
   h2,
   h3,
   h4 {
-    letter-spacing: -0.012em;
+    letter-spacing: -0.011em;
+    line-height: 1.35;
+  }
+
+  /* Tactile press feedback on every enabled button: responds on
+     pointer-down, settles back with the strong ease-out on release. */
+  button {
+    transition-property: color, background-color, border-color, opacity,
+      scale, translate;
+    transition-duration: 160ms;
+    transition-timing-function: var(--ease-out);
+  }
+  button:not(:disabled):active {
+    scale: 0.97;
   }
 
   /* Numbers in mono never jitter as they tick */
@@ -131,14 +173,40 @@
   background-color: var(--color-panel);
 }
 
-/* Card that reacts on hover */
+/* Card that reacts on hover (border + surface step, no shadow: a border
+   and a soft shadow together read as a ghost card). Hover is gated to
+   real pointers so taps on touch screens don't leave it stuck on. */
 @utility card-hover {
-  transition-property: border-color, background-color, transform, box-shadow;
-  transition-duration: 180ms;
-  transition-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
-  &:hover {
-    border-color: var(--color-edge-strong);
-    background-color: var(--color-panel-2);
+  transition-property: border-color, background-color, translate, scale;
+  transition-duration: 200ms;
+  transition-timing-function: var(--ease-out);
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      border-color: var(--color-edge-strong);
+      background-color: var(--color-panel-2);
+    }
+  }
+}
+
+/* Pressable card: 2px lift on hover, a gentle press on click. Large
+   surfaces press less (0.985) than buttons (0.97) — the same scale on a
+   300px card reads as a jolt, not feedback. */
+@utility lift {
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      translate: 0 -2px;
+    }
+  }
+  &:active {
+    scale: 0.985;
+    transition-duration: 100ms;
+  }
+}
+
+/* Segmented-control buttons: comfortable tap height on touch screens */
+@utility seg {
+  @media (pointer: coarse) {
+    min-height: 2.25rem;
   }
 }
 
@@ -243,6 +311,17 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  /* Keep colour/border feedback, drop movement */
+  .lift:hover,
+  .lift:active,
+  button:active {
+    translate: none;
+    scale: none;
+  }
+  .animate-radar {
+    animation: none;
+  }
+
   *,
   *::before,
   *::after {

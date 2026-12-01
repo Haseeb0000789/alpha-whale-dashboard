@@ -219,7 +219,7 @@ export default function TradingChart({
       priceLinesRef.current.push(
         series.createPriceLine({
           price: tp2Price,
-          color: "#a855f7",
+          color: "#2dd4bf",
           lineWidth: 1,
           lineStyle: LineStyle.Dashed,
           axisLabelVisible: true,
@@ -280,7 +280,7 @@ export default function TradingChart({
   return (
     <div className="card p-4">
       <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-3">
           <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-cyan-400/10 text-cyan-400">
             <CandlestickChart className="h-4 w-4" />
           </div>
@@ -306,7 +306,7 @@ export default function TradingChart({
             <span className={`${levelChip} bg-emerald-400/10 text-emerald-400`}>
               TP1 ${formatCryptoPrice(tp1Price)}
             </span>
-            <span className={`${levelChip} bg-violet-400/10 text-violet-300`}>
+            <span className={`${levelChip} bg-teal-400/10 text-teal-300`}>
               TP2 ${formatCryptoPrice(tp2Price)}
             </span>
           </div>

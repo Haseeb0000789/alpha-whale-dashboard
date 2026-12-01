@@ -47,7 +47,7 @@ export default function DashboardOverviewPage() {
   }, [walls, signals, spotSignals]);
 
   return (
-    <main className="mx-auto max-w-[1600px] space-y-3 px-4 pb-28 pt-4 sm:px-6 md:pb-24">
+    <main className="mx-auto max-w-[1600px] space-y-4 px-4 pb-28 pt-4 sm:px-6 md:pb-24">
       {/* Page heading */}
       <div className="flex flex-wrap items-end justify-between gap-2 pb-1">
         <div>
@@ -68,9 +68,9 @@ export default function DashboardOverviewPage() {
       {!authRole && (
         <Link
           href="/signals"
-          className="group flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/20 bg-gradient-to-r from-amber-500/[0.07] via-panel to-panel px-4 py-3 text-xs transition-colors hover:border-amber-500/40"
+          className="group flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/20 bg-gradient-to-r from-amber-500/[0.07] via-panel to-panel px-4 py-3 text-xs transition hover:border-amber-500/40"
         >
-          <div className="flex items-center gap-2.5 text-ink">
+          <div className="flex items-center gap-3 text-ink">
             <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-amber-400/10">
               <Lock className="h-3.5 w-3.5 text-amber-400" />
             </span>
@@ -79,7 +79,7 @@ export default function DashboardOverviewPage() {
               <span className="hidden text-ink-muted sm:inline"> — unlock real-time access</span>
             </span>
           </div>
-          <span className="inline-flex items-center gap-1 rounded-lg bg-amber-400 px-3 py-1.5 text-[11px] font-semibold text-canvas transition-colors group-hover:bg-amber-300">
+          <span className="inline-flex items-center gap-1 rounded-lg bg-amber-400 px-3 py-1.5 text-[11px] font-semibold text-canvas transition group-hover:bg-amber-300">
             <span>Enter VIP Key</span>
             <ArrowUpRight className="h-3 w-3" />
           </span>
@@ -99,7 +99,7 @@ export default function DashboardOverviewPage() {
         isLoading={isInitialLoading}
       />
 
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {[
           {
             href: "/signals",
@@ -121,7 +121,7 @@ export default function DashboardOverviewPage() {
           <Link
             key={href}
             href={href}
-            className="group card card-hover flex items-center justify-between gap-3 px-4 py-3.5 hover:-translate-y-0.5"
+            className="group card card-hover flex items-center justify-between gap-3 px-4 py-4 lift"
           >
             <div className="flex min-w-0 items-center gap-3">
               <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-400/10 text-emerald-400">
@@ -143,7 +143,7 @@ export default function DashboardOverviewPage() {
                 <p className="mt-0.5 truncate text-xs text-ink-muted">{desc}</p>
               </div>
             </div>
-            <ArrowUpRight className="h-4 w-4 shrink-0 text-ink-subtle transition-all group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-ink" />
+            <ArrowUpRight className="h-4 w-4 shrink-0 text-ink-subtle transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-ink" />
           </Link>
         ))}
       </div>
