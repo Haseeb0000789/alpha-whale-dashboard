@@ -15,6 +15,7 @@ import {
 } from "lightweight-charts";
 import { OHLCCandle, formatCryptoPrice } from "@/types/types";
 import { CandlestickChart } from "lucide-react";
+import { EmptyState } from "@/components/ui/EmptyState";
 
 interface TradingChartProps {
   symbol: string;
@@ -25,50 +26,6 @@ interface TradingChartProps {
   tp2Price: number;
   candles?: OHLCCandle[];
   height?: number;
-}
-
-function generateBreakoutCandles(
-  entryPrice: number,
-  stopLoss: number,
-  barCount = 48
-): OHLCCandle[] {
-  const ref = entryPrice > 0 ? entryPrice : 0.1743;
-  const volatility = Math.max(Math.abs(ref - stopLoss) * 0.32, ref * 0.012);
-  // Anchor to 15-minute boundary so polling doesn't shift timestamps every 7 seconds
-  const nowSec = Math.floor(Date.now() / (900 * 1000)) * 900;
-  const stepSec = 900;
-
-  const list: OHLCCandle[] = [];
-  let cursor = ref - volatility * 1.5;
-
-  for (let i = barCount; i >= 0; i--) {
-    const t = nowSec - i * stepSec;
-    const progress = (barCount - i) / barCount;
-    const wave = Math.sin(progress * Math.PI * 3.2) * volatility * 0.5;
-    const breakoutPush = i <= 5 ? ((6 - i) / 6) * volatility * 1.35 : 0;
-
-    const open = cursor;
-    const rawClose =
-      i === 0
-        ? ref
-        : ref - volatility * (1 - progress * 0.85) + wave + breakoutPush;
-    const close = Math.max(ref * 0.4, rawClose);
-
-    const wickUp = Math.abs(Math.cos(i * 1.7)) * volatility * 0.4;
-    const wickDown = Math.abs(Math.sin(i * 2.3)) * volatility * 0.4;
-
-    list.push({
-      time: t,
-      open: Number(open.toPrecision(6)),
-      high: Number((Math.max(open, close) + wickUp).toPrecision(6)),
-      low: Number((Math.min(open, close) - wickDown).toPrecision(6)),
-      close: Number(close.toPrecision(6)),
-    });
-
-    cursor = close;
-  }
-
-  return list;
 }
 
 export default function TradingChart({
@@ -88,12 +45,20 @@ export default function TradingChart({
   const fittedKeyRef = useRef<string>("");
   const levelsRef = useRef({ entryPrice, stopLoss, tp1Price, tp2Price });
 
-  const chartData = useMemo(() => {
-    if (candles && candles.length > 5) return candles;
-    return generateBreakoutCandles(entryPrice, stopLoss);
-  }, [candles, entryPrice, stopLoss]);
+  // No synthetic OHLC generation: only real candles from the API are ever
+  // charted. When fewer than 6 bars have arrived, hasRealData stays false
+  // and the component renders a "No Chart Data Available" placeholder
+  // instead of fabricating a breakout shape.
+  const hasRealData = Boolean(candles && candles.length > 5);
+  const chartData = useMemo(
+    () => (hasRealData ? (candles as OHLCCandle[]) : []),
+    [hasRealData, candles]
+  );
 
-  // 1. Initialize Chart Instance Once per Symbol/Height (never tear down canvas on live price ticks)
+  // 1. Initialize Chart Instance Once per Symbol/Height/Data-availability
+  // (never tear down canvas on live price ticks). The container ref is
+  // only mounted in the JSX when hasRealData is true, so this effect is a
+  // no-op (bails on `!container`) until real candles exist.
   useEffect(() => {
     const container = chartContainerRef.current;
     if (!container) return;
@@ -208,7 +173,7 @@ export default function TradingChart({
       chartInstanceRef.current = null;
       chart.remove();
     };
-  }, [height, symbol]);
+  }, [height, symbol, hasRealData]);
 
   // 2. Update Candles & Single Clean Set of Price Lines Without Duplicating
   useEffect(() => {
@@ -342,7 +307,22 @@ export default function TradingChart({
         </div>
       </div>
 
-      <div ref={chartContainerRef} className="w-full overflow-hidden rounded-lg" />
+      {hasRealData ? (
+        <div ref={chartContainerRef} className="w-full overflow-hidden rounded-lg" />
+      ) : (
+        <div
+          className="flex items-center justify-center rounded-lg border border-dashed border-edge bg-canvas/40"
+          style={{ height }}
+        >
+          <EmptyState
+            bare
+            compact
+            icon={CandlestickChart}
+            title="No Chart Data Available"
+            description="Waiting for live OHLC candles from the API."
+          />
+        </div>
+      )}
     </div>
   );
 }

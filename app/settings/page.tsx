@@ -101,6 +101,7 @@ function ControlCenterContent() {
     saveBotSettings,
     resetTelemetryData,
     triggerRefresh,
+    getAuthHeaders,
   } = useDashboardSocket();
 
   const [draft, setDraft] = useState<Partial<BotSettings> | null>(null);
@@ -166,7 +167,7 @@ function ControlCenterContent() {
     const apiBase = resolveApiBase();
     fetch(`${apiBase}/api/admin/keys`, {
       cache: "no-store",
-      headers: { "X-Admin-Key": accessKey, "X-Access-Key": accessKey },
+      headers: getAuthHeaders({ admin: true }),
     })
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
@@ -177,7 +178,7 @@ function ControlCenterContent() {
     return () => {
       active = false;
     };
-  }, [accessKey]);
+  }, [accessKey, getAuthHeaders]);
 
   const handleGenerateVipKey = async (
     planType: "7d_trial" | "30d_monthly"
@@ -190,8 +191,7 @@ function ControlCenterContent() {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "X-Admin-Key": accessKey,
-          "X-Access-Key": accessKey,
+          ...getAuthHeaders({ admin: true }),
         },
         body: JSON.stringify({
           plan_type: planType,
@@ -225,7 +225,7 @@ function ControlCenterContent() {
     try {
       const res = await fetch(`${apiBase}/api/admin/keys/${keyId}/revoke`, {
         method: "POST",
-        headers: { "X-Admin-Key": accessKey, "X-Access-Key": accessKey },
+        headers: getAuthHeaders({ admin: true }),
       });
       if (res.ok) {
         const updated: VipKeyRecord = await res.json();
@@ -307,8 +307,7 @@ function ControlCenterContent() {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "X-Admin-Key": accessKey,
-          "X-Access-Key": accessKey,
+          ...getAuthHeaders({ admin: true }),
         },
         body: JSON.stringify({
           symbol: cleanSym,

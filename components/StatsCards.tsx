@@ -12,7 +12,6 @@ import {
   ArrowDownRight,
   type LucideIcon,
 } from "lucide-react";
-import { ResponsiveContainer, AreaChart, Area, Tooltip } from "recharts";
 
 interface StatsCardsProps {
   stats: SignalStats | null;
@@ -130,16 +129,6 @@ export default function StatsCards({
   const avgDd = stats?.avg_max_drawdown_pct ?? 0;
   const finalizedCount = stats?.finalized ?? 0;
 
-  const sparklineData = [
-    { day: "D-6", wr: Math.max(10, winRate - 4.2) },
-    { day: "D-5", wr: Math.max(10, winRate - 1.8) },
-    { day: "D-4", wr: Math.max(10, winRate - 3.1) },
-    { day: "D-3", wr: Math.min(95, winRate + 2.4) },
-    { day: "D-2", wr: Math.max(10, winRate - 0.9) },
-    { day: "D-1", wr: Math.min(98, winRate + 1.2) },
-    { day: "Now", wr: winRate > 0 ? winRate : 36.6 },
-  ];
-
   if (isLoading && !stats) {
     return (
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -173,7 +162,7 @@ export default function StatsCards({
         </div>
       </KpiCard>
 
-      {/* KPI 2: Overall Win Rate + Sparkline */}
+      {/* KPI 2: Overall Win Rate */}
       <KpiCard
         label="Win Rate · 7D"
         icon={Target}
@@ -185,41 +174,6 @@ export default function StatsCards({
           </>
         }
         footerValue={`TP2 ${tp2Rate.toFixed(1)}%`}
-        aside={
-          <div className="-mr-1 h-11 w-24 shrink-0">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={sparklineData} margin={{ top: 4, right: 2, left: 2, bottom: 2 }}>
-                <defs>
-                  <linearGradient id="winRateGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#34d399" stopOpacity={0.35} />
-                    <stop offset="100%" stopColor="#34d399" stopOpacity={0} />
-                  </linearGradient>
-                </defs>
-                <Tooltip
-                  cursor={false}
-                  contentStyle={{
-                    backgroundColor: "#1E2329",
-                    border: "1px solid #2B3139",
-                    borderRadius: "6px",
-                    fontSize: "10px",
-                    padding: "2px 6px",
-                  }}
-                  itemStyle={{ color: "#34d399", padding: 0 }}
-                  labelStyle={{ display: "none" }}
-                  formatter={(v) => [`${Number(v ?? 0).toFixed(1)}%`, "WR"]}
-                />
-                <Area
-                  type="monotone"
-                  dataKey="wr"
-                  stroke="#34d399"
-                  strokeWidth={1.5}
-                  fill="url(#winRateGrad)"
-                  isAnimationActive={false}
-                />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
-        }
       >
         <div className="flex flex-wrap items-baseline gap-2">
           <span className="font-mono text-[26px] font-semibold leading-none tracking-tight text-emerald-400">

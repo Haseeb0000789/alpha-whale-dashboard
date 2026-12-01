@@ -10,7 +10,9 @@ import { VipAccessGate } from "@/components/AccessGates";
 import { useToast } from "@/components/ui/Toast";
 import { EmptyState, ghostButtonClass } from "@/components/ui/EmptyState";
 import {
+  Signal,
   TimeframeFilter,
+  PATTERN_FILTER_OPTIONS,
   getSyncedNowMs,
   parseUtcTimestampMs,
 } from "@/types/types";
@@ -29,26 +31,42 @@ import {
 
 const TIMEFRAMES: TimeframeFilter[] = ["ALL", "15m", "1h", "4h", "1d"];
 
-const PATTERN_OPTIONS = [
-  { value: "ALL", label: "All Patterns" },
-  { value: "double_bottom", label: "Double Bottom" },
-  { value: "cup_and_handle", label: "Cup & Handle" },
-  { value: "inverse_head_shoulders", label: "Inverse H&S" },
-  { value: "ascending_triangle", label: "Ascending Triangle" },
-  { value: "bullish_pennant", label: "Bullish Pennant" },
-  { value: "bullish_flag", label: "Bullish Flag" },
-  { value: "descending_trendline", label: "Descending Trendline" },
-  { value: "horizontal_resistance", label: "Horizontal Resistance" },
-  { value: "vwap_ema_pullback", label: "VWAP / EMA Pullback (Scalp)" },
-  { value: "liquidity_sweep_breakout", label: "Liquidity Sweep Breakout" },
-  { value: "order_block_bounce", label: "Order Block Bounce" },
-  { value: "institutional_reaccumulation", label: "Institutional Re-Accumulation" },
-];
-
 type MarketTab = "ALPHA" | "SPOT";
 type SpotStyleFilter = "ALL" | "SCALP" | "SWING";
 type SortMode = "relevance" | "confidence" | "time";
 type OutcomeFilter = "ALL" | "IN_PLAY" | "TP_HIT" | "BREAKEVEN" | "SL_HIT";
+
+/**
+ * Relevance score used to rank the signals grid. Pulled out of the sort
+ * comparator (where it was an inline block of magic numbers) so it has a
+ * name, a single place to tune, and can be unit tested on its own.
+ *
+ * Weights: base confidence score, a freshness bonus that decays over the
+ * first ~10h, a bonus for non-extended ("Ready") setups, a bonus when the
+ * L2 wall pillar contributed, relative-strength-vs-BTC bonus, and a bonus
+ * for signals still in play (not yet finalized). The result is bucketed to
+ * the nearest even number, matching the previous inline rounding.
+ */
+function calculateSignalRelevance(signal: Signal, refNowMs: number): number {
+  const detectedMs = parseUtcTimestampMs(signal.detected_at) || 0;
+  const ageHours = Math.max(0, (refNowMs - detectedMs) / 3600000);
+
+  const freshnessBonus = Math.max(0, 45 - ageHours * 4.5);
+  const readyBonus = signal.is_extended ? 0 : 25;
+  const wallBonus = (signal.p2_wall_score ?? 0) > 0 ? 15 : 0;
+  const relativeStrengthBonus = Math.max(0, (signal.rs_vs_btc ?? 0) * 2.5);
+  const inPlayBonus = (signal.outcome_status || "IN_PLAY") === "IN_PLAY" ? 20 : 0;
+
+  const rawTotal =
+    signal.confidence +
+    freshnessBonus +
+    readyBonus +
+    wallBonus +
+    relativeStrengthBonus +
+    inPlayBonus;
+
+  return Math.round(rawTotal / 2) * 2;
+}
 
 function SignalsGridContent() {
   const router = useRouter();
@@ -208,46 +226,8 @@ function SignalsGridContent() {
 
       if (sortMode === "relevance") {
         const refNow = Math.max(nowMs, getSyncedNowMs(), timeA, timeB);
-        const ageHoursA = Math.max(0, (refNow - timeA) / 3600000);
-        const ageHoursB = Math.max(0, (refNow - timeB) / 3600000);
-
-        const freshScoreA = Math.max(0, 45 - ageHoursA * 4.5);
-        const freshScoreB = Math.max(0, 45 - ageHoursB * 4.5);
-
-        const readyBonusA = a.is_extended ? 0 : 25;
-        const readyBonusB = b.is_extended ? 0 : 25;
-
-        const wallBonusA = (a.p2_wall_score ?? 0) > 0 ? 15 : 0;
-        const wallBonusB = (b.p2_wall_score ?? 0) > 0 ? 15 : 0;
-
-        const rsBonusA = Math.max(0, (a.rs_vs_btc ?? 0) * 2.5);
-        const rsBonusB = Math.max(0, (b.rs_vs_btc ?? 0) * 2.5);
-
-        const activeBonusA =
-          (a.outcome_status || "IN_PLAY") === "IN_PLAY" ? 20 : 0;
-        const activeBonusB =
-          (b.outcome_status || "IN_PLAY") === "IN_PLAY" ? 20 : 0;
-
-        const totalA =
-          Math.round(
-            (a.confidence +
-              freshScoreA +
-              readyBonusA +
-              wallBonusA +
-              rsBonusA +
-              activeBonusA) /
-              2
-          ) * 2;
-        const totalB =
-          Math.round(
-            (b.confidence +
-              freshScoreB +
-              readyBonusB +
-              wallBonusB +
-              rsBonusB +
-              activeBonusB) /
-              2
-          ) * 2;
+        const totalA = calculateSignalRelevance(a, refNow);
+        const totalB = calculateSignalRelevance(b, refNow);
 
         if (totalB !== totalA) return totalB - totalA;
         if (b.confidence !== a.confidence) return b.confidence - a.confidence;
@@ -487,7 +467,7 @@ function SignalsGridContent() {
                   onChange={(e) => setSelectedPattern(e.target.value)}
                   className="appearance-none rounded-lg border border-edge bg-canvas py-1.5 pl-8 pr-7 text-xs text-ink transition-colors hover:border-edge-strong focus:border-edge-strong focus:outline-none"
                 >
-                  {PATTERN_OPTIONS.map((opt) => (
+                  {PATTERN_FILTER_OPTIONS.map((opt) => (
                     <option key={opt.value} value={opt.value}>
                       {opt.label}
                     </option>

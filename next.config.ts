@@ -9,6 +9,7 @@ const nextConfig: NextConfig = {
   experimental: {
     turbopackPluginRuntimeStrategy:
       process.platform === "win32" ? "forceWorkerThreads" : "workerThreads",
+    agentUpgrade: "security",
   },
   turbopack: {
     rules: {

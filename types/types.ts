@@ -178,6 +178,46 @@ export interface EquityCurvePoint {
 
 export type TimeframeFilter = "ALL" | "15m" | "1h" | "4h" | "1d";
 
+// ---------------------------------------------------------------------------
+// Single source of truth for the strategy-pattern list.
+//
+// Previously this list (and its display labels) was independently hardcoded
+// in three places (SignalTable.tsx, app/signals/page.tsx, and
+// DashboardSocketContext.tsx) and had drifted out of sync — SignalTable's
+// dropdown was missing several of the newer patterns. Everything now derives
+// from PATTERN_FILTER_OPTIONS below, so adding/renaming a pattern only
+// requires one edit.
+// ---------------------------------------------------------------------------
+export interface PatternFilterOption {
+  value: string;
+  label: string;
+}
+
+export const PATTERN_FILTER_OPTIONS: PatternFilterOption[] = [
+  { value: "ALL", label: "All Patterns" },
+  { value: "double_bottom", label: "Double Bottom" },
+  { value: "cup_and_handle", label: "Cup & Handle" },
+  { value: "inverse_head_shoulders", label: "Inverse H&S" },
+  { value: "ascending_triangle", label: "Ascending Triangle" },
+  { value: "bullish_pennant", label: "Bullish Pennant" },
+  { value: "bullish_flag", label: "Bullish Flag" },
+  { value: "descending_trendline", label: "Descending Trendline" },
+  { value: "horizontal_resistance", label: "Horizontal Resistance" },
+  { value: "vwap_ema_pullback", label: "VWAP / EMA Pullback (Scalp)" },
+  { value: "liquidity_sweep_breakout", label: "Liquidity Sweep Breakout" },
+  { value: "order_block_bounce", label: "Order Block Bounce" },
+  {
+    value: "institutional_reaccumulation",
+    label: "Institutional Re-Accumulation",
+  },
+];
+
+// Raw pattern slugs only (no "ALL" sentinel) — the strategy-gate list used by
+// DashboardSocketContext / settings page for enabled_patterns validation.
+export const ALL_PATTERNS: string[] = PATTERN_FILTER_OPTIONS.filter(
+  (opt) => opt.value !== "ALL"
+).map((opt) => opt.value);
+
 export interface BotSettings {
   min_score: number;
   min_wall_usd: number;
@@ -298,4 +338,22 @@ export function formatRelativeTime(
   const diffHours = Math.floor(diffMinutes / 60);
   if (diffHours < 24) return `${diffHours}h ${diffMinutes % 60}m ago`;
   return `${Math.floor(diffHours / 24)}d ago`;
+}
+
+/**
+ * formatRelativeTime guarded for the common "clock hasn't synced yet" case
+ * used by list/table views: before nowMs is known (0 on first render), show
+ * a neutral placeholder instead of computing a relative time off an
+ * un-synced clock. Was previously reimplemented independently (and
+ * inconsistently) in SignalTable.tsx, WallTable.tsx, and the coin detail
+ * page — the latter copy didn't even use parseUtcTimestampMs, so it was
+ * vulnerable to the same timezone-naive-string bug fixed above.
+ */
+export function formatSafeRelativeTime(
+  isoDate: string | undefined,
+  nowMs: number,
+  fallback: string = "Just now"
+): string {
+  if (!isoDate || nowMs <= 0) return fallback;
+  return formatRelativeTime(isoDate, nowMs);
 }
