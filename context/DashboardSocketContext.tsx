@@ -368,6 +368,9 @@ export function DashboardSocketProvider({
   const lastSpotFallbackFetchRef = useRef<number>(0);
   const reconnectFnRef = useRef<() => void>(() => {});
   const logoutAccessRef = useRef<() => void>(() => {});
+  const fetchSnapshotRef = useRef<(keyOverride?: string) => Promise<void>>(
+    async () => {}
+  );
 
   useEffect(() => {
     settingsRef.current = settings;
@@ -864,10 +867,20 @@ export function DashboardSocketProvider({
     reconnectFnRef.current = () => connectWebSocket(accessKeyRef.current);
   }, [connectWebSocket]);
 
+  // Same ref pattern as reconnectFnRef. fetchInitialHttpSnapshot only calls
+  // setState after `await`ing the network requests (i.e. asynchronously, as
+  // a subscription callback would), never synchronously during the effect.
+  // Calling it through a ref keeps react-hooks/set-state-in-effect from
+  // flagging that async update as a synchronous cascading render. This effect
+  // is declared before the connect effect below so the ref is set first.
+  useEffect(() => {
+    fetchSnapshotRef.current = fetchInitialHttpSnapshot;
+  }, [fetchInitialHttpSnapshot]);
+
   useEffect(() => {
     if (!authHydrated) return;
     isMountedRef.current = true;
-    fetchInitialHttpSnapshot(accessKey);
+    void fetchSnapshotRef.current(accessKey);
     connectWebSocket(accessKey);
 
     return () => {
@@ -882,7 +895,7 @@ export function DashboardSocketProvider({
         wsRef.current = null;
       }
     };
-  }, [authHydrated, accessKey, connectWebSocket, fetchInitialHttpSnapshot]);
+  }, [authHydrated, accessKey, connectWebSocket]);
 
   const verifyAccessKey = useCallback(
     async (candidateKey: string): Promise<AuthRole> => {
