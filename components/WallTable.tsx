@@ -7,7 +7,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   BidWall,
   formatCryptoPrice,
-  formatRelativeTime,
+  formatSafeRelativeTime,
   getSyncedNowMs,
   parseUtcTimestampMs,
 } from "@/types/types";
@@ -37,11 +37,6 @@ type SortKey =
 function normalizeRespectPct(raw?: number): number {
   if (raw === undefined || raw === null) return 75;
   return raw <= 1 ? Math.round(raw * 100) : Math.round(raw);
-}
-
-function formatSafeRelativeTime(isoDate: string | undefined, nowMs: number): string {
-  if (!isoDate || nowMs <= 0) return "Live";
-  return formatRelativeTime(isoDate, nowMs);
 }
 
 export default function WallTable({
@@ -348,7 +343,7 @@ export default function WallTable({
                             : "text-slate-500"
                         }
                       >
-                        {formatSafeRelativeTime(firstDetectedIso, nowMs)}
+                        {formatSafeRelativeTime(firstDetectedIso, nowMs, "Live")}
                       </span>
                     </div>
 

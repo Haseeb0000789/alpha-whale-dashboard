@@ -17,26 +17,18 @@ import {
   BidWall,
   BotSettings,
   syncServerClock,
+  ALL_PATTERNS,
 } from "@/types/types";
 
 export type { BotSettings };
 
-export const ALL_TIMEFRAMES = ["15m", "1h", "4h", "1d"];
+// Re-exported for backward compatibility: settings/page.tsx and others
+// import ALL_PATTERNS from this module. The canonical list (and its display
+// labels) now lives in types/types.ts as the single source of truth — see
+// PATTERN_FILTER_OPTIONS there.
+export { ALL_PATTERNS };
 
-export const ALL_PATTERNS = [
-  "double_bottom",
-  "cup_and_handle",
-  "inverse_head_shoulders",
-  "ascending_triangle",
-  "bullish_pennant",
-  "bullish_flag",
-  "descending_trendline",
-  "horizontal_resistance",
-  "vwap_ema_pullback",
-  "liquidity_sweep_breakout",
-  "order_block_bounce",
-  "institutional_reaccumulation",
-];
+export const ALL_TIMEFRAMES = ["15m", "1h", "4h", "1d"];
 
 export type AuthRole = "admin" | "vip" | null;
 
@@ -254,12 +246,16 @@ interface DashboardSocketState {
   isInitialLoading: boolean;
   lastUpdated: string | null;
   accessKey: string;
+  authToken: string;
   authRole: AuthRole;
   verifyAccessKey: (key: string) => Promise<AuthRole>;
   logoutAccess: () => void;
   triggerRefresh: () => void;
   saveBotSettings: (newSettings: BotSettings) => Promise<boolean>;
   resetTelemetryData: () => Promise<boolean>;
+  /** Builds the correct auth header(s) for a fetch call — Bearer JWT when
+   * available, else the legacy X-Access-Key/X-Admin-Key headers. */
+  getAuthHeaders: (opts?: { admin?: boolean }) => HeadersInit;
 }
 
 const DashboardSocketContext = createContext<DashboardSocketState>({
@@ -272,12 +268,14 @@ const DashboardSocketContext = createContext<DashboardSocketState>({
   isInitialLoading: true,
   lastUpdated: null,
   accessKey: "",
+  authToken: "",
   authRole: null,
   verifyAccessKey: async () => null,
   logoutAccess: () => {},
   triggerRefresh: () => {},
   saveBotSettings: async () => false,
   resetTelemetryData: async () => false,
+  getAuthHeaders: () => ({}),
 });
 
 export const useDashboardSocket = () => useContext(DashboardSocketContext);
@@ -302,6 +300,31 @@ function resolveWsUrl(token?: string): string {
   return clean ? `${base}?token=${encodeURIComponent(clean)}` : base;
 }
 
+/**
+ * Builds auth headers for a fetch call. Prefers a short-lived JWT
+ * (`Authorization: Bearer <jwt>`) when the backend has issued one via
+ * /api/auth/verify; otherwise falls back to the legacy raw-key headers
+ * (`X-Access-Key` / `X-Admin-Key`) so the frontend keeps working against a
+ * backend that hasn't been upgraded to decode JWTs yet. This is the single
+ * place that decides which auth scheme to send — call sites should use
+ * `getAuthHeaders()` from the context rather than building headers by hand.
+ */
+function buildAuthHeaders(
+  accessKeyVal: string,
+  authTokenVal: string,
+  opts?: { admin?: boolean }
+): HeadersInit {
+  const cleanToken = (authTokenVal || "").trim();
+  if (cleanToken) {
+    return { Authorization: `Bearer ${cleanToken}` };
+  }
+  const cleanKey = (accessKeyVal || "").trim();
+  if (!cleanKey) return {};
+  return opts?.admin
+    ? { "X-Admin-Key": cleanKey, "X-Access-Key": cleanKey }
+    : { "X-Access-Key": cleanKey };
+}
+
 function signalIdentityKey(sig: Signal): string {
   if (sig.id !== undefined && sig.id !== null) {
     return `id:${sig.id}`;
@@ -323,6 +346,7 @@ export function DashboardSocketProvider({
   const [isInitialLoading, setIsInitialLoading] = useState<boolean>(true);
   const [lastUpdated, setLastUpdated] = useState<string | null>(null);
   const [accessKey, setAccessKey] = useState<string>("");
+  const [authToken, setAuthToken] = useState<string>("");
   const [authRole, setAuthRole] = useState<AuthRole>(null);
   const [authHydrated, setAuthHydrated] = useState<boolean>(false);
 
@@ -331,6 +355,7 @@ export function DashboardSocketProvider({
   const isMountedRef = useRef<boolean>(true);
   const settingsRef = useRef<BotSettings>(DEFAULT_SETTINGS);
   const accessKeyRef = useRef<string>("");
+  const authTokenRef = useRef<string>("");
   const authRoleRef = useRef<AuthRole>(null);
   const [, startTransition] = useTransition();
 
@@ -342,6 +367,7 @@ export function DashboardSocketProvider({
   const hasSeededSpotRef = useRef<boolean>(false);
   const lastSpotFallbackFetchRef = useRef<number>(0);
   const reconnectFnRef = useRef<() => void>(() => {});
+  const logoutAccessRef = useRef<() => void>(() => {});
 
   useEffect(() => {
     settingsRef.current = settings;
@@ -349,8 +375,9 @@ export function DashboardSocketProvider({
 
   useEffect(() => {
     accessKeyRef.current = accessKey;
+    authTokenRef.current = authToken;
     authRoleRef.current = authRole;
-  }, [accessKey, authRole]);
+  }, [accessKey, authToken, authRole]);
 
   useEffect(() => {
     const unlockAudio = () => {
@@ -426,14 +453,17 @@ export function DashboardSocketProvider({
       if (savedAuth) {
         const parsedAuth = JSON.parse(savedAuth);
         const k = typeof parsedAuth?.key === "string" ? parsedAuth.key.trim() : "";
+        const t = typeof parsedAuth?.token === "string" ? parsedAuth.token.trim() : "";
         const r: AuthRole =
           parsedAuth?.role === "admin" || parsedAuth?.role === "vip"
             ? parsedAuth.role
             : null;
         if (k && r) {
           accessKeyRef.current = k;
+          authTokenRef.current = t;
           authRoleRef.current = r;
           setAccessKey(k);
+          setAuthToken(t);
           setAuthRole(r);
         }
       }
@@ -448,9 +478,9 @@ export function DashboardSocketProvider({
     const activeKey = (
       keyOverride !== undefined ? keyOverride : accessKeyRef.current
     ).trim();
-    const authHeaders: HeadersInit | undefined = activeKey
-      ? { "X-Access-Key": activeKey }
-      : undefined;
+    const activeToken = authTokenRef.current.trim();
+    const hasAuth = Boolean(activeKey) || Boolean(activeToken);
+    const authHeaders: HeadersInit = buildAuthHeaders(activeKey, activeToken);
 
     try {
       const statsPromise = fetch(`${apiBase}/api/signals/stats`, {
@@ -460,19 +490,19 @@ export function DashboardSocketProvider({
         cache: "no-store",
       });
 
-      const sigPromise = activeKey
+      const sigPromise = hasAuth
         ? fetch(`${apiBase}/api/signals`, {
             cache: "no-store",
             headers: authHeaders,
           })
         : Promise.resolve(null);
-      const spotPromise = activeKey
+      const spotPromise = hasAuth
         ? fetch(`${apiBase}/api/signals/spot`, {
             cache: "no-store",
             headers: authHeaders,
           })
         : Promise.resolve(null);
-      const wallsPromise = activeKey
+      const wallsPromise = hasAuth
         ? fetch(`${apiBase}/api/walls/active`, {
             cache: "no-store",
             headers: authHeaders,
@@ -488,6 +518,18 @@ export function DashboardSocketProvider({
       ]);
 
       if (!isMountedRef.current) return;
+
+      // If a VIP-gated request came back 401 (expired/revoked key, or an
+      // expired JWT), clear the stored session instead of silently leaving
+      // the UI showing "VIP Active" while every subsequent request 401s.
+      if (
+        hasAuth &&
+        [sigRes, spotRes, wallsRes].some((r) => r && r.status === 401)
+      ) {
+        logoutAccessRef.current();
+        setIsInitialLoading(false);
+        return;
+      }
 
       if (setRes.ok) {
         const setJson = await setRes.json();
@@ -591,9 +633,10 @@ export function DashboardSocketProvider({
       }
 
       try {
-        const activeKey =
+        const rawKey =
           keyOverride !== undefined ? keyOverride : accessKeyRef.current;
-        const wsUrl = resolveWsUrl(activeKey);
+        const activeAuthValue = authTokenRef.current.trim() || rawKey;
+        const wsUrl = resolveWsUrl(activeAuthValue);
         const ws = new WebSocket(wsUrl);
         wsRef.current = ws;
 
@@ -861,14 +904,24 @@ export function DashboardSocketProvider({
             : null;
         if (!role) return null;
 
+        // Backends upgraded to issue a short-lived JWT (see the
+        // /api/auth/verify snippet) return it as `data.token`; older
+        // backends simply omit it, in which case buildAuthHeaders() falls
+        // back to sending the raw key as before — nothing else needs to
+        // change for that transition.
+        const token =
+          typeof data?.token === "string" ? data.token.trim() : "";
+
         accessKeyRef.current = clean;
+        authTokenRef.current = token;
         authRoleRef.current = role;
         setAccessKey(clean);
+        setAuthToken(token);
         setAuthRole(role);
         try {
           localStorage.setItem(
             LOCAL_STORAGE_AUTH_KEY,
-            JSON.stringify({ key: clean, role })
+            JSON.stringify({ key: clean, role, token })
           );
         } catch {}
 
@@ -882,8 +935,10 @@ export function DashboardSocketProvider({
 
   const logoutAccess = useCallback(() => {
     accessKeyRef.current = "";
+    authTokenRef.current = "";
     authRoleRef.current = null;
     setAccessKey("");
+    setAuthToken("");
     setAuthRole(null);
     knownAlphaKeysRef.current.clear();
     knownSpotKeysRef.current.clear();
@@ -894,6 +949,14 @@ export function DashboardSocketProvider({
       localStorage.removeItem(LOCAL_STORAGE_AUTH_KEY);
     } catch {}
   }, []);
+
+  // Mirrors the reconnectFnRef pattern above: fetchInitialHttpSnapshot is
+  // defined earlier in this component (and must stay a stable, dependency-
+  // free useCallback) but needs to trigger logout on a 401. Routing the
+  // call through a ref avoids a forward reference to `logoutAccess`.
+  useEffect(() => {
+    logoutAccessRef.current = logoutAccess;
+  }, [logoutAccess]);
 
   const triggerRefresh = useCallback(() => {
     if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
@@ -942,9 +1005,9 @@ export function DashboardSocketProvider({
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            ...(adminKey
-              ? { "X-Admin-Key": adminKey, "X-Access-Key": adminKey }
-              : {}),
+            ...buildAuthHeaders(adminKey, authTokenRef.current, {
+              admin: true,
+            }),
           },
           body: JSON.stringify(normalized),
         });
@@ -978,9 +1041,9 @@ export function DashboardSocketProvider({
     try {
       const res = await fetch(`${apiBase}/api/settings/reset-telemetry`, {
         method: "POST",
-        headers: adminKey
-          ? { "X-Admin-Key": adminKey, "X-Access-Key": adminKey }
-          : undefined,
+        headers: buildAuthHeaders(adminKey, authTokenRef.current, {
+          admin: true,
+        }),
       });
       if (!res.ok) return false;
 
@@ -1017,6 +1080,12 @@ export function DashboardSocketProvider({
     }
   }, [fetchInitialHttpSnapshot, triggerRefresh]);
 
+  const getAuthHeaders = useCallback(
+    (opts?: { admin?: boolean }) =>
+      buildAuthHeaders(accessKeyRef.current, authTokenRef.current, opts),
+    []
+  );
+
   const contextValue = useMemo<DashboardSocketState>(
     () => ({
       signals,
@@ -1028,12 +1097,14 @@ export function DashboardSocketProvider({
       isInitialLoading,
       lastUpdated,
       accessKey,
+      authToken,
       authRole,
       verifyAccessKey,
       logoutAccess,
       triggerRefresh,
       saveBotSettings,
       resetTelemetryData,
+      getAuthHeaders,
     }),
     [
       signals,
@@ -1045,12 +1116,14 @@ export function DashboardSocketProvider({
       isInitialLoading,
       lastUpdated,
       accessKey,
+      authToken,
       authRole,
       verifyAccessKey,
       logoutAccess,
       triggerRefresh,
       saveBotSettings,
       resetTelemetryData,
+      getAuthHeaders,
     ]
   );
 
