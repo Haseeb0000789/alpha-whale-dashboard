@@ -44,6 +44,9 @@ export interface Signal {
   hit_sl?: boolean;
   max_gain_pct?: number;
   max_drawdown_pct?: number;
+  /** Realized % of this finalized trade (full exit at TP1, SL distance on a
+   *  stop, +0.20% on an early breakeven exit). null for pre-migration rows. */
+  realized_pnl_pct?: number | null;
   // New Main CEX Spot Quant Fields
   market_type?: "ALPHA" | "SPOT";
   trade_style?: "SCALP" | "SWING";
@@ -118,6 +121,11 @@ export interface SignalStats {
   sl_rate_pct?: number;
   avg_max_gain_pct: number;
   avg_max_drawdown_pct: number;
+  /** Sum of realized % over ALL finalized signals in the window (equal size,
+   *  non-compounded; not filtered by min score or enabled strategies). */
+  net_realized_pnl_pct?: number;
+  /** Number of finalized trades included in net_realized_pnl_pct */
+  realized_trades?: number;
   by_structure?: PatternStatItem[];
   by_timeframe?: TimeframeStatItem[];
 }
@@ -178,6 +186,8 @@ export interface EquityCurvePoint {
   winRate: number | null;
   dailyGainPct: number;
   cumulativePnlPct: number;
+  /** Finalized trades with a realized PnL value on this day */
+  realizedTrades: number;
   signalsCount: number;
 }
 

@@ -27,6 +27,7 @@ import {
   Layers,
   Clock,
   LineChart as LineChartIcon,
+  Lock,
 } from "lucide-react";
 import { EmptyState } from "@/components/ui/EmptyState";
 
@@ -68,6 +69,7 @@ function ChartCard({
   value,
   valueClass,
   valueLabel,
+  footer,
   children,
 }: {
   icon: React.ElementType;
@@ -77,6 +79,7 @@ function ChartCard({
   value: string;
   valueClass: string;
   valueLabel: string;
+  footer?: React.ReactNode;
   children: React.ReactNode;
 }) {
   return (
@@ -109,6 +112,11 @@ function ChartCard({
         </div>
       </div>
       <div className="h-48 w-full">{children}</div>
+      {footer && (
+        <p className="mt-3 border-t border-edge/70 pt-3 text-[11px] text-ink-muted">
+          {footer}
+        </p>
+      )}
     </div>
   );
 }
@@ -175,15 +183,18 @@ export default function AnalyticsCharts({
   }, [signals.length]);
 
   const chartData: EquityCurvePoint[] = useMemo(() => {
-    // Per-signal fallbacks only use real aggregate stats; no invented defaults.
-    const avgGain = stats?.avg_max_gain_pct ?? 0;
-    const avgDd = Math.abs(stats?.avg_max_drawdown_pct ?? 0);
-
     // Group real signals into 7 calendar-day buckets
     const refNow = mountedDate ?? new Date(0);
     const buckets = new Map<
       string,
-      { total: number; finalized: number; wins: number; losses: number; netPnlSum: number }
+      {
+        total: number;
+        finalized: number;
+        wins: number;
+        losses: number;
+        realizedSum: number;
+        realizedTrades: number;
+      }
     >();
 
     for (let i = 6; i >= 0; i--) {
@@ -195,7 +206,8 @@ export default function AnalyticsCharts({
         finalized: 0,
         wins: 0,
         losses: 0,
-        netPnlSum: 0,
+        realizedSum: 0,
+        realizedTrades: 0,
       });
     }
 
@@ -213,33 +225,17 @@ export default function AnalyticsCharts({
       if (!isFin) continue;
 
       b.finalized += 1;
-      const entry = s.entry_high || s.breakout_price || s.entry_low || 0;
-
-      if (s.hit_tp2 || st === "TP2_HIT") {
+      if (s.hit_tp1 || s.hit_tp2 || st === "TP1_HIT" || st === "TP2_HIT") {
         b.wins += 1;
-        const tp2Pct =
-          entry > 0 && s.tp2_price > entry
-            ? ((s.tp2_price - entry) / entry) * 100
-            : s.max_gain_pct || avgGain;
-        b.netPnlSum += Math.max(0.5, tp2Pct * 0.75);
-      } else if (s.hit_tp1 || st === "TP1_HIT") {
-        b.wins += 1;
-        const tp1Pct =
-          entry > 0 && s.tp1_price > entry
-            ? ((s.tp1_price - entry) / entry) * 100
-            : s.max_gain_pct || avgGain;
-        // 50% booked at TP1 + 50% runner protected at +0.20% fee-adjusted BE
-        b.netPnlSum += Math.max(0.4, tp1Pct * 0.5 + 0.10);
-      } else if (s.breakeven_exit || st === "BREAKEVEN") {
-        // Fee-adjusted trailing breakeven (+0.20% gross -> ~0.04% net saved)
-        b.netPnlSum += 0.04;
       } else if (s.hit_sl || st === "SL_HIT") {
         b.losses += 1;
-        const slPct =
-          entry > 0 && s.stop_loss > 0 && s.stop_loss < entry
-            ? ((entry - s.stop_loss) / entry) * 100
-            : Math.abs(s.max_drawdown_pct || avgDd);
-        b.netPnlSum -= Math.max(0.25, slPct);
+      }
+
+      // Realized PnL comes from the backend's outcome tracker, per trade.
+      // Rows without a value (pre-migration) are left out, never estimated.
+      if (typeof s.realized_pnl_pct === "number" && isFinite(s.realized_pnl_pct)) {
+        b.realizedSum += s.realized_pnl_pct;
+        b.realizedTrades += 1;
       }
     }
 
@@ -263,22 +259,20 @@ export default function AnalyticsCharts({
       // Days without decisive outcomes have no win rate (gap in the line),
       // instead of carrying forward or spreading 7-day aggregates per day.
       let dayWinRate: number | null = null;
-      let dailyGain = 0;
       const sigCount = b?.total ?? 0;
+      const realizedTrades = b?.realizedTrades ?? 0;
+      // Equal-size, non-compounded: the day's realized trades simply add up
+      const dailyGain = Number((b?.realizedSum ?? 0).toFixed(3));
 
       if (b && b.finalized > 0) {
         const decisive = b.wins + b.losses;
         if (decisive > 0) {
           dayWinRate = Number(((b.wins / decisive) * 100).toFixed(1));
         }
-        // Normalize daily portfolio impact assuming 20% allocation per setup (capped to realistic daily turnover)
-        const avgSetupPnl = b.netPnlSum / b.finalized;
-        const effectiveTrades = Math.min(b.finalized, 5);
-        dailyGain = Number((avgSetupPnl * effectiveTrades * 0.25).toFixed(2));
       }
 
       runningCumulativePnl = Number(
-        (runningCumulativePnl + dailyGain).toFixed(2)
+        (runningCumulativePnl + dailyGain).toFixed(3)
       );
 
       points.push({
@@ -287,15 +281,20 @@ export default function AnalyticsCharts({
           dayWinRate === null ? null : Math.min(100, Math.max(0, dayWinRate)),
         dailyGainPct: dailyGain,
         cumulativePnlPct: runningCumulativePnl,
+        realizedTrades,
         signalsCount: sigCount,
       });
     }
 
     return points;
-  }, [signals, stats, mountedDate]);
+  }, [signals, mountedDate]);
 
-  // Charts only render when at least one day has real finalized outcomes
-  const hasData = chartData.some((d) => d.winRate !== null || d.dailyGainPct !== 0);
+  // Each chart renders only when it has real data of its own
+  const hasWinData = chartData.some((d) => d.winRate !== null);
+  const realizedTradeCount = chartData.reduce((n, d) => n + d.realizedTrades, 0);
+  const hasPnlData = realizedTradeCount > 0;
+  const dbNetPnl = stats?.net_realized_pnl_pct;
+  const dbRealizedTrades = stats?.realized_trades ?? 0;
   const realWinRates = chartData
     .map((d) => d.winRate)
     .filter((v): v is number => v !== null);
@@ -318,8 +317,25 @@ export default function AnalyticsCharts({
     Math.ceil(Math.max(...(realWinRates.length ? realWinRates : [100])) + 12)
   );
 
-  const renderPlaceholder = () =>
-    isBooting ? (
+  // Public visitors get aggregate stats but no per-signal list, so the
+  // daily breakdown is locked, not missing — say that instead of "no data".
+  const isLockedBreakdown =
+    !isLoading && signals.length === 0 && (stats?.finalized ?? 0) > 0;
+
+  const renderPlaceholder = (
+    title = "No Data Available",
+    description = "Charts populate once signals in the last 7 days reach a TP, breakeven or SL outcome."
+  ) =>
+    isLockedBreakdown ? (
+      <EmptyState
+        bare
+        compact
+        icon={Lock}
+        title="Daily breakdown is VIP-only"
+        description="The 7-day totals are public. Unlock VIP to see each day's results."
+        className="h-full"
+      />
+    ) : isBooting ? (
       <div aria-label="Loading chart" className="flex h-full items-end gap-2 pb-6 pl-8 pr-2">
         {[38, 52, 44, 63, 57, 71, 66].map((h, i) => (
           <div
@@ -334,8 +350,8 @@ export default function AnalyticsCharts({
         bare
         compact
         icon={LineChartIcon}
-        title="No Data Available"
-        description="Charts populate once signals in the last 7 days reach a TP, breakeven or SL outcome."
+        title={title}
+        description={description}
         className="h-full"
       />
     );
@@ -350,11 +366,11 @@ export default function AnalyticsCharts({
           iconClass="bg-cyan-400/10 text-cyan-400"
           title="Win-Rate Trajectory"
           subtitle="Daily % of finalized signals hitting TP1 / TP2"
-          value={hasData ? `${latestWinRate.toFixed(1)}%` : "—"}
+          value={hasWinData ? `${latestWinRate.toFixed(1)}%` : "—"}
           valueClass="text-cyan-400"
           valueLabel="7D Overall"
         >
-          {!hasData ? (
+          {!hasWinData ? (
             renderPlaceholder()
           ) : (
             <ResponsiveContainer width="100%" height="100%">
@@ -431,18 +447,47 @@ export default function AnalyticsCharts({
         <ChartCard
           icon={DollarSign}
           iconClass="bg-emerald-400/10 text-emerald-400"
-          title="Modeled PnL Curve"
-          subtitle="Estimated from TP/BE/SL outcomes (50% booked at TP1, fee-adjusted BE)"
+          title="Realized PnL"
+          subtitle="Sum of per-trade results · full exit at TP1 · equal size"
           value={
-            hasData
+            hasPnlData
               ? `${equityPositive ? "+" : ""}${latestEquity.toFixed(2)}%`
               : "—"
           }
-          valueClass={equityPositive ? "text-emerald-400" : "text-rose-400"}
-          valueLabel="7D Modeled"
+          valueClass={
+            hasPnlData
+              ? equityPositive
+                ? "text-emerald-400"
+                : "text-rose-400"
+              : "text-ink"
+          }
+          valueLabel={
+            hasPnlData
+              ? `7D · ${realizedTradeCount} trade${realizedTradeCount === 1 ? "" : "s"}`
+              : "7D Realized"
+          }
+          footer={
+            typeof dbNetPnl === "number" && dbRealizedTrades > 0 ? (
+              <>
+                All signals, unfiltered:{" "}
+                <span
+                  className={`font-mono font-medium ${
+                    dbNetPnl >= 0 ? "text-emerald-400" : "text-rose-400"
+                  }`}
+                >
+                  {dbNetPnl >= 0 ? "+" : ""}
+                  {dbNetPnl.toFixed(2)}%
+                </span>{" "}
+                · {dbRealizedTrades} trade{dbRealizedTrades === 1 ? "" : "s"}
+              </>
+            ) : undefined
+          }
         >
-          {!hasData ? (
-            renderPlaceholder()
+          {!hasPnlData ? (
+            renderPlaceholder(
+              "No realized trades yet",
+              "The curve starts once signals shown here close at TP1, breakeven, stop-loss or time-out."
+            )
           ) : (
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart
@@ -477,12 +522,16 @@ export default function AnalyticsCharts({
                   cursor={{ stroke: "#474D57", strokeWidth: 1, strokeDasharray: "3 3" }}
                   contentStyle={TOOLTIP_STYLE}
                   labelStyle={{ color: "#848E9C", marginBottom: 2 }}
+                  labelFormatter={(label, payload) => {
+                    const n = Number(payload?.[0]?.payload?.realizedTrades ?? 0);
+                    return `${label} · ${n} trade${n === 1 ? "" : "s"} closed`;
+                  }}
                   itemStyle={{ color: equityColor, fontWeight: 600, padding: 0 }}
                   formatter={(value) => {
                     const num = Number(value ?? 0);
                     return [
                       `${num >= 0 ? "+" : ""}${num.toFixed(2)}%`,
-                      "Modeled cumulative PnL",
+                      "Cumulative realized PnL",
                     ];
                   }}
                 />
