@@ -121,11 +121,13 @@ export interface SignalStats {
   sl_rate_pct?: number;
   avg_max_gain_pct: number;
   avg_max_drawdown_pct: number;
-  /** Sum of realized % over ALL finalized signals in the window (equal size,
+  /** Sum of realized % after fees over ALL closed trades in the window (equal size,
    *  non-compounded; not filtered by min score or enabled strategies). */
   net_realized_pnl_pct?: number;
-  /** Number of finalized trades included in net_realized_pnl_pct */
+  /** Number of closed trades (TP1 reached, or finalized) in net_realized_pnl_pct */
   realized_trades?: number;
+  /** Round-trip fee (entry + exit) already subtracted from every realized result, in % */
+  round_trip_fee_pct?: number;
   by_structure?: PatternStatItem[];
   by_timeframe?: TimeframeStatItem[];
 }

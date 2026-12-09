@@ -295,6 +295,12 @@ export default function AnalyticsCharts({
   const hasPnlData = realizedTradeCount > 0;
   const dbNetPnl = stats?.net_realized_pnl_pct;
   const dbRealizedTrades = stats?.realized_trades ?? 0;
+  // Older backends send gross results and no fee field: only claim "after fees" when told
+  const feePct = stats?.round_trip_fee_pct;
+  const pnlSubtitle =
+    typeof feePct === "number" && feePct > 0
+      ? `Per-trade results after ${Number(feePct.toFixed(2))}% fees · full exit at TP1 · equal size`
+      : "Sum of per-trade results · full exit at TP1 · equal size";
   const realWinRates = chartData
     .map((d) => d.winRate)
     .filter((v): v is number => v !== null);
@@ -448,7 +454,7 @@ export default function AnalyticsCharts({
           icon={DollarSign}
           iconClass="bg-emerald-400/10 text-emerald-400"
           title="Realized PnL"
-          subtitle="Sum of per-trade results · full exit at TP1 · equal size"
+          subtitle={pnlSubtitle}
           value={
             hasPnlData
               ? `${equityPositive ? "+" : ""}${latestEquity.toFixed(2)}%`
