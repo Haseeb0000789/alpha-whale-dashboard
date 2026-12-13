@@ -54,6 +54,23 @@ const TIMEFRAMES: TimeframeFilter[] = ["ALL", "15m", "1h", "4h", "1d"];
 
 type SortField = "confidence" | "detected_at";
 
+/** Plain-language result, graded the way the backend's win-rate stats grade
+ *  it: a win needs TP1, and a trade that timed out without TP1, breakeven or
+ *  a stop still counts as a loss ("Loss (expired)"). */
+function csvOutcomeLabel(s: Signal): string {
+  const status: SignalOutcomeStatus = s.outcome_status || "IN_PLAY";
+  if (status === "TP2_HIT") return "Win (TP2)";
+  if (status === "TP1_HIT") return "Win (TP1)";
+  if (status === "BREAKEVEN") return "Breakeven";
+  if (status === "SL_HIT") return "Loss (SL)";
+  return s.outcome_finalized ? "Loss (expired)" : "Open";
+}
+
+/** A finite number as-is, anything else as an empty cell (never 0). */
+function csvNumber(val: number | null | undefined): number | null {
+  return typeof val === "number" && Number.isFinite(val) ? val : null;
+}
+
 export function exportToCSV(data: Signal[]) {
   if (!data || data.length === 0) return;
 
@@ -70,6 +87,10 @@ export function exportToCSV(data: Signal[]) {
     "Volume Ratio",
     "Status",
     "Detected At",
+    "Outcome",
+    "Realized PnL %",
+    "Max Gain %",
+    "Max Drawdown %",
   ];
 
   const escapeCsvCell = (val: string | number | boolean | undefined | null) => {
@@ -90,7 +111,11 @@ export function exportToCSV(data: Signal[]) {
       s.tp2_price || 0,
       (s.volume_ratio ?? 1.0).toFixed(2),
       s.is_extended ? "Extended" : "Ready",
-      s.detected_at || new Date().toISOString(),
+      s.detected_at,
+      csvOutcomeLabel(s),
+      csvNumber(s.realized_pnl_pct),
+      csvNumber(s.max_gain_pct),
+      csvNumber(s.max_drawdown_pct),
     ]
       .map(escapeCsvCell)
       .join(",")
