@@ -229,6 +229,8 @@ export default function TradingChart({
     }
 
     if (tp1Price > 0) {
+      const hasPlan = stopLoss > 0 && entryPrice > stopLoss;
+      const rMultiple = (tp1Price - entryPrice) / (entryPrice - stopLoss);
       priceLinesRef.current.push(
         series.createPriceLine({
           price: tp1Price,
@@ -236,7 +238,7 @@ export default function TradingChart({
           lineWidth: 2,
           lineStyle: LineStyle.Dashed,
           axisLabelVisible: true,
-          title: "TP1 (1.5R)",
+          title: hasPlan ? `TP1 (${Number(rMultiple.toFixed(2))}R)` : "TP1",
         })
       );
     }

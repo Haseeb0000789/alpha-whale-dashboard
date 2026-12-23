@@ -74,7 +74,8 @@ export interface BidWall {
   wall_score?: number;
   entry_score?: number;
   relevance_score?: number;
-  respect_rate?: number;
+  /** null until enough walls of this coin have finished */
+  respect_rate?: number | null;
   bid_ask_ratio?: number | null;
   scans_seen?: number;
   step_up_count?: number;
