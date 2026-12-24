@@ -19,6 +19,11 @@ import {
   syncServerClock,
   ALL_PATTERNS,
 } from "@/types/types";
+import {
+  isSignalStrategyEnabled,
+  mergeSignalStream,
+  signalIdentityKey,
+} from "@/lib/signals";
 
 export type { BotSettings };
 
@@ -117,90 +122,6 @@ function normalizeBotSettings(
         ).sort()
       : [],
   };
-}
-
-function isSignalStrategyEnabled(sig: Signal, cfg: BotSettings): boolean {
-  const sym = String(sig.symbol || "").trim().toUpperCase();
-  if (
-    Array.isArray(cfg.blacklisted_symbols) &&
-    cfg.blacklisted_symbols.includes(sym)
-  ) {
-    return false;
-  }
-  const tf = String(sig.timeframe || "").trim().toLowerCase();
-  const pat = String(sig.structure || "").trim().toLowerCase();
-  const enabledTfs = Array.isArray(cfg.enabled_timeframes)
-    ? cfg.enabled_timeframes.map((t) => String(t).trim().toLowerCase())
-    : ALL_TIMEFRAMES;
-  const enabledPats = Array.isArray(cfg.enabled_patterns)
-    ? cfg.enabled_patterns.map((p) => String(p).trim().toLowerCase())
-    : ALL_PATTERNS;
-  const minScoreGate = Number(cfg.min_score ?? 68) || 68;
-  return (
-    enabledTfs.includes(tf) &&
-    enabledPats.includes(pat) &&
-    (sig.confidence ?? 0) >= minScoreGate
-  );
-}
-
-function mergeSignalStream(
-  prev: Signal[],
-  incoming: Signal[],
-  cfg: BotSettings,
-  preserveOnTransientEmpty: boolean
-): Signal[] {
-  const filteredIncoming = incoming.filter((s) =>
-    isSignalStrategyEnabled(s, cfg)
-  );
-  if (
-    preserveOnTransientEmpty &&
-    filteredIncoming.length === 0 &&
-    prev.length > 0 &&
-    cfg.enabled_timeframes.length > 0 &&
-    cfg.enabled_patterns.length > 0
-  ) {
-    return prev.filter((s) => isSignalStrategyEnabled(s, cfg));
-  }
-
-  const prevBySymTf = new Map<string, Signal>();
-  for (const p of prev) {
-    const k = `${(p.symbol || "").trim().toUpperCase()}:${(
-      p.timeframe || ""
-    )
-      .trim()
-      .toLowerCase()}`;
-    prevBySymTf.set(k, p);
-  }
-
-  const seen = new Set<string>();
-  const merged: Signal[] = [];
-  for (const item of filteredIncoming) {
-    const symTfKey = `${(item.symbol || "").trim().toUpperCase()}:${(
-      item.timeframe || ""
-    )
-      .trim()
-      .toLowerCase()}`;
-    const dedupKey = preserveOnTransientEmpty
-      ? symTfKey
-      : item.id !== undefined && item.id !== null
-      ? `id:${item.id}`
-      : `${symTfKey}:${item.detected_at || ""}`;
-    if (seen.has(dedupKey)) continue;
-    seen.add(dedupKey);
-
-    const existing = prevBySymTf.get(symTfKey);
-    if (existing && preserveOnTransientEmpty) {
-      merged.push({
-        ...existing,
-        ...item,
-        id: existing.id ?? item.id,
-        detected_at: existing.detected_at || item.detected_at,
-      });
-    } else {
-      merged.push(item);
-    }
-  }
-  return merged;
 }
 
 function mergeWallStream(prev: BidWall[], incoming: BidWall[]): BidWall[] {
@@ -323,13 +244,6 @@ function buildAuthHeaders(
   return opts?.admin
     ? { "X-Admin-Key": cleanKey, "X-Access-Key": cleanKey }
     : { "X-Access-Key": cleanKey };
-}
-
-function signalIdentityKey(sig: Signal): string {
-  if (sig.id !== undefined && sig.id !== null) {
-    return `id:${sig.id}`;
-  }
-  return `${(sig.symbol || "").trim().toUpperCase()}:${sig.timeframe || ""}:${sig.detected_at || ""}`;
 }
 
 export function DashboardSocketProvider({

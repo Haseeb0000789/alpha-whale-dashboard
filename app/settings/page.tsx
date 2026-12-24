@@ -105,21 +105,9 @@ function ControlCenterContent() {
   } = useDashboardSocket();
 
   const [draft, setDraft] = useState<Partial<BotSettings> | null>(null);
-  const [localBlacklistOverride, setLocalBlacklistOverride] = useState<
-    string[] | null
-  >(null);
   const [blacklistInput, setBlacklistInput] = useState<string>("");
   const [isUpdatingBlacklist, setIsUpdatingBlacklist] =
     useState<boolean>(false);
-
-  const blacklistedSymbols = useMemo(() => {
-    if (localBlacklistOverride !== null) {
-      return localBlacklistOverride;
-    }
-    return Array.isArray(settings.blacklisted_symbols)
-      ? settings.blacklisted_symbols
-      : [];
-  }, [localBlacklistOverride, settings.blacklisted_symbols]);
 
   const formData: BotSettings = useMemo(() => {
     const merged = draft ? { ...settings, ...draft } : settings;
@@ -134,9 +122,10 @@ function ControlCenterContent() {
       enabled_patterns: Array.isArray(merged.enabled_patterns)
         ? merged.enabled_patterns
         : [...ALL_PATTERNS],
-      blacklisted_symbols: blacklistedSymbols,
     };
-  }, [settings, draft, blacklistedSymbols]);
+  }, [settings, draft]);
+  // Always the server's list: it can also be changed from Telegram
+  const blacklistedSymbols = formData.blacklisted_symbols ?? [];
 
   const [isSaving, setIsSaving] = useState<boolean>(false);
   const [confirmWipe, setConfirmWipe] = useState<boolean>(false);
@@ -254,7 +243,9 @@ function ControlCenterContent() {
       `📦 Plan: ${planLabel}\n` +
       `⏳ Valid Until: ${expDate}\n\n` +
       `🚀 Unlock Live Signals & L2 Whale Walls here:\n` +
-      `https://alpha-whale-dashboard.vercel.app/signals`
+      `https://alpha-whale-dashboard.vercel.app/signals\n\n` +
+      `🤖 To use our Telegram bot, send it this once in a private chat:\n` +
+      `/vip ${rec.key_code}`
     );
   };
 
@@ -292,15 +283,7 @@ function ControlCenterContent() {
     if (!cleanSym || isUpdatingBlacklist) return;
 
     setIsUpdatingBlacklist(true);
-    const optimistic =
-      action === "add"
-        ? Array.from(new Set([...blacklistedSymbols, cleanSym])).sort()
-        : blacklistedSymbols.filter((s) => s !== cleanSym);
-    setLocalBlacklistOverride(optimistic);
-    if (action === "add") {
-      setBlacklistInput("");
-    }
-
+    let problem: string | null = null;
     const apiBase = resolveApiBase();
     try {
       const res = await fetch(`${apiBase}/api/dashboard/blacklist`, {
@@ -318,32 +301,29 @@ function ControlCenterContent() {
               : "Unblacklisted via Control Center UI",
         }),
       });
-      if (res.ok) {
-        const data = await res.json();
-        if (Array.isArray(data?.blacklisted_symbols)) {
-          setLocalBlacklistOverride(data.blacklisted_symbols);
-        }
-        triggerRefresh();
-        showToast(
-          action === "add"
-            ? `Added ${cleanSym} to Token Blacklist`
-            : `Removed ${cleanSym} from Token Blacklist`,
-          "synced"
-        );
-      } else {
-        showToast(
-          `Failed to ${action} ${cleanSym} — check Admin session.`,
-          "local"
-        );
-      }
+      if (!res.ok) problem = "check Admin session";
     } catch {
-      showToast(
-        `Updated ${cleanSym} locally (Backend unreachable).`,
-        "local"
-      );
-    } finally {
-      setIsUpdatingBlacklist(false);
+      problem = "backend unreachable";
     }
+    setIsUpdatingBlacklist(false);
+
+    if (problem) {
+      toast(
+        `${cleanSym} was not ${action === "add" ? "added" : "removed"} — ${problem}.`,
+        { variant: "error", title: "Blacklist not changed" }
+      );
+      return;
+    }
+    if (action === "add") {
+      setBlacklistInput("");
+    }
+    triggerRefresh();
+    showToast(
+      action === "add"
+        ? `Added ${cleanSym} to Token Blacklist`
+        : `Removed ${cleanSym} from Token Blacklist`,
+      "synced"
+    );
   };
 
   useEffect(() => {
@@ -864,9 +844,12 @@ function ControlCenterContent() {
                   type="button"
                   disabled={isUpdatingBlacklist || !blacklistInput.trim()}
                   onClick={() => handleBlacklistAction(blacklistInput, "add")}
-                  className="rounded-lg border border-edge bg-panel-2 px-4 py-1.5 text-xs font-semibold text-ink transition hover:border-edge-strong hover:bg-panel-3 disabled:opacity-40"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-edge bg-panel-2 px-4 py-1.5 text-xs font-semibold text-ink transition hover:border-edge-strong hover:bg-panel-3 disabled:opacity-40"
                 >
-                  Add
+                  {isUpdatingBlacklist && (
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                  )}
+                  <span>Add</span>
                 </button>
               </div>
 

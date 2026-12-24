@@ -14,6 +14,7 @@ import {
   useDashboardSocket,
   resolveApiBase,
 } from "@/context/DashboardSocketContext";
+import { winRatePct } from "@/lib/signals";
 import {
   CoinDetailData,
   formatCryptoPrice,
@@ -113,28 +114,6 @@ function CoinDetailContent() {
         ? Math.round(rawRespect * 100)
         : Math.round(rawRespect);
 
-    const finalizedSignals = coinSignals.filter(
-      (s) =>
-        s.outcome_finalized ||
-        (s.outcome_status && s.outcome_status !== "IN_PLAY")
-    );
-    const computedWinRate =
-      finalizedSignals.length > 0
-        ? Number(
-            (
-              (finalizedSignals.filter(
-                (s) =>
-                  s.hit_tp1 ||
-                  s.hit_tp2 ||
-                  s.outcome_status === "TP1_HIT" ||
-                  s.outcome_status === "TP2_HIT"
-              ).length /
-                finalizedSignals.length) *
-              100
-            ).toFixed(1)
-          )
-        : null; // no finalized outcomes yet → no win rate (was: respect rate)
-
     const flatWalls = coinWalls.flatMap((w, idx) => {
       if (w.exchange_walls && w.exchange_walls.length > 0) {
         return w.exchange_walls.map((ew, subIdx) => ({
@@ -166,7 +145,7 @@ function CoinDetailContent() {
       // The socket has no 24h change; extension_pct is distance from the
       // breakout level, not a 24h move, so leave it unknown until the API answers.
       change_24h_pct: null,
-      win_rate_pct: computedWinRate,
+      win_rate_pct: winRatePct(coinSignals),
       total_signals: coinSignals.length,
       active_walls_count: flatWalls.length,
       respect_rate_pct: respectPct,
@@ -227,6 +206,9 @@ function CoinDetailContent() {
     }
     return instantSocketData;
   }, [apiCoinData, instantSocketData, symbol]);
+
+  // The history also lists walls that have ended; the order book only has active ones
+  const activeWall = coinData?.wall_history.find((w) => w.status === "ACTIVE");
 
   const primarySignal = useMemo(() => {
     if (!coinData || coinData.signals.length === 0) return null;
@@ -315,7 +297,7 @@ function CoinDetailContent() {
                       : "—"}
                   </span>
                   <span className="text-[10px] text-ink-subtle">
-                    TP1 (+1.5R)
+                    reached TP1
                   </span>
                 </div>
               </div>
@@ -388,8 +370,8 @@ function CoinDetailContent() {
             <DepthChart
               symbol={symbol}
               midPrice={coinData.current_price}
-              wallPrice={coinData.wall_history[0]?.price}
-              wallUsd={coinData.wall_history[0]?.usd_value}
+              wallPrice={activeWall?.price}
+              wallUsd={activeWall?.usd_value}
               depthData={coinData.depth}
               bidAskRatio={coinData.bid_ask_ratio}
               height={330}
